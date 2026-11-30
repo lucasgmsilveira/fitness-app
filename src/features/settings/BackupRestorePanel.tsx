@@ -14,6 +14,7 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 interface BackupRestorePanelProps {
   counts: {
+    programs?: number;
     routines: number;
     sessions: number;
     exercises: number;
@@ -162,7 +163,9 @@ export function BackupRestorePanel({ counts, lastBackupAt }: BackupRestorePanelP
           pendingRestore
             ? `Esta ação substituirá TODOS os dados atuais deste navegador pelo conteúdo do arquivo selecionado.\n\nData do backup: ${new Date(
                 pendingRestore.summary.exportedAt
-              ).toLocaleString('pt-BR')}\n• ${pendingRestore.summary.routinesCount} rotinas\n• ${
+              ).toLocaleString('pt-BR')}\n• ${pendingRestore.summary.programsCount} programas\n• ${
+                pendingRestore.summary.routinesCount
+              } rotinas\n• ${
                 pendingRestore.summary.workoutSessionsCount
               } treinos registrados\n• ${pendingRestore.summary.exercisesCount} exercícios\n• ${
                 pendingRestore.summary.foodsCount

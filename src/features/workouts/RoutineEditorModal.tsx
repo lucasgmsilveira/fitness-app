@@ -35,6 +35,7 @@ interface RoutineEditorModalProps {
   routine: Routine | null;
   exercises: Exercise[];
   nextOrder: number;
+  programId?: string;
 }
 
 const SECTION_RANK: Record<WorkoutSection, number> = {
@@ -69,6 +70,7 @@ export function RoutineEditorModal({
   routine,
   exercises,
   nextOrder,
+  programId,
 }: RoutineEditorModalProps) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -272,6 +274,7 @@ export function RoutineEditorModal({
 
     const payload: Routine = {
       id: routine?.id ?? `rt-${crypto.randomUUID()}`,
+      programId: routine?.programId ?? programId,
       name: cleanName,
       description: description.trim() || undefined,
       order: routine?.order ?? nextOrder,

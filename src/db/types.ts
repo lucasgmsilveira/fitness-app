@@ -92,8 +92,23 @@ export interface RoutineExercise {
   notes?: string;
 }
 
+export const DEFAULT_PROGRAM_ID = 'prog-abcd';
+export const DEFAULT_PROGRAM_NAME = 'Programa ABCD';
+export const DEFAULT_PROGRAM_DESCRIPTION = 'ABCD — Superiores/Inferiores 1 e 2';
+
+export interface WorkoutProgram {
+  id: string;
+  name: string;
+  description?: string;
+  isActive: boolean;
+  isArchived: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Routine {
   id: string;
+  programId?: string;
   name: string;
   description?: string;
   order: number;
@@ -131,6 +146,8 @@ export interface WorkoutExerciseLog {
 
 export interface WorkoutSession {
   id: string;
+  programId?: string;
+  programName?: string;
   routineId?: string;
   routineName: string;
   status: 'active' | 'completed';
@@ -287,6 +304,7 @@ export interface AppMeta {
 }
 
 export interface BackupDataCollections {
+  programs: WorkoutProgram[];
   exercises: Exercise[];
   routines: Routine[];
   workoutSessions: WorkoutSession[];
@@ -298,7 +316,7 @@ export interface BackupDataCollections {
 
 export interface BackupPayload {
   app: 'gymlog-pwa';
-  schemaVersion: 1 | 2;
+  schemaVersion: 1 | 2 | 3;
   exportedAt: string;
   data: BackupDataCollections;
 }

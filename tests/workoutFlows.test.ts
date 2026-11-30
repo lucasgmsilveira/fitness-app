@@ -3,8 +3,11 @@ import 'fake-indexeddb/auto';
 import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import Dexie, { type Table } from 'dexie';
+import { App } from '../src/App';
 import { db } from '../src/db/database';
 import { ensureInitialSeed, resetDatabase } from '../src/db/seed';
+import { DEFAULT_PROGRAM_ID } from '../src/db/types';
 import { WorkoutsPage } from '../src/features/workouts/WorkoutsPage';
 import { ActiveWorkoutView } from '../src/features/workouts/ActiveWorkoutView';
 import { WorkoutHistoryList } from '../src/features/workouts/WorkoutHistoryList';
@@ -372,8 +375,8 @@ describe('Fluxos completos de UI: seções, início com/sem aquecimento, cronôm
 
       // Testar importação via input file
       const exportedPayload = await exportBackup(db);
-      expect(exportedPayload.schemaVersion).toBe(2);
-      const file = new File([JSON.stringify(exportedPayload)], 'backup-v2.json', {
+      expect(exportedPayload.schemaVersion).toBe(3);
+      const file = new File([JSON.stringify(exportedPayload)], 'backup-v3.json', {
         type: 'application/json',
       });
       // jsdom File.text fallback if needed
@@ -633,6 +636,548 @@ describe('Fluxos completos de UI: seções, início com/sem aquecimento, cronôm
       expect(host.textContent).toContain('10kg · 00:05');
       expect(host.textContent).toContain('Cad. 3-0-3');
       expect(host.textContent).toContain('40kg×12');
+    }
+  );
+
+  it(
+    'gerencia programas na UI: vê Programa ABCD ativo, duplica em cópia profunda, edita e reordena no novo, volta ao ABCD intacto, sugere próximo treino, arquiva/desarquiva e exporta/restaura backup',
+    { timeout: 15000 },
+    async () => {
+      const { parseAndValidateBackup, restoreBackup } = await import('../src/db/backup');
+      const exercises = await db.exercises.toArray();
+      let programs = await db.programs.toArray();
+      let routines = await db.routines.toArray();
+      let sessions = await db.workoutSessions.toArray();
+
+      const renderWorkouts = async () => {
+        programs = await db.programs.toArray();
+        routines = await db.routines.toArray();
+        sessions = await db.workoutSessions.toArray();
+        await act(async () => {
+          root.render(
+            createElement(WorkoutsPage, {
+              programs,
+              routines,
+              exercises,
+              sessions,
+              activeSession: undefined,
+              onOpenActiveSession: vi.fn(),
+            })
+          );
+        });
+      };
+
+      await renderWorkouts();
+
+      // 1. Programa ABCD deve estar ativo e sugerindo o primeiro treino da rotação
+      expect(host.textContent).toContain('Programa ABCD');
+      expect(host.textContent).toContain('Programa Ativo');
+      expect(host.textContent).toContain('Próximo treino sugerido');
+      expect(host.textContent).toContain('Treino A — Superiores 1');
+
+      // 2. Duplicar Programa ABCD via botão "Duplicar" do card do programa
+      const duplicateProgBtn = [...host.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Duplicar'
+      );
+      expect(duplicateProgBtn).toBeDefined();
+      await act(async () => {
+        duplicateProgBtn!.click();
+      });
+
+      const nameInput = document.body.querySelector('#program-name-input') as HTMLInputElement;
+      expect(nameInput).not.toBeNull();
+      await act(async () => {
+        setNativeInputValue(nameInput, 'Mesociclo B');
+      });
+
+      const submitDupBtn = [...document.body.querySelectorAll('button')].find(
+        (b) => b.getAttribute('form') === 'program-form'
+      ) as HTMLButtonElement | undefined;
+      expect(submitDupBtn).toBeDefined();
+      await act(async () => {
+        submitDupBtn!.click();
+      });
+      await flushMicrotasks();
+
+      await renderWorkouts();
+      expect(host.textContent).toContain('Mesociclo B');
+      expect(host.textContent).toContain('Programa Ativo');
+
+      // 3. Editar primeira rotina no programa novo e reordenar a 2ª rotina para cima
+      const editRoutineBtns = host.querySelectorAll('button[aria-label="Editar rotina"]');
+      expect(editRoutineBtns.length).toBe(4);
+      await act(async () => {
+        (editRoutineBtns[0] as HTMLButtonElement).click();
+      });
+
+      const routineNameInput = document.body.querySelector(
+        'input[placeholder*="Treino A"]'
+      ) as HTMLInputElement;
+      await act(async () => {
+        setNativeInputValue(routineNameInput, 'Treino A1 — Mesociclo B');
+      });
+      await act(async () => {
+        findButtonByText(document.body, 'Salvar Rotina')!.click();
+      });
+      await flushMicrotasks();
+
+      await renderWorkouts();
+      expect(host.textContent).toContain('Treino A1 — Mesociclo B');
+
+      const moveRoutineUpBtns = host.querySelectorAll('button[aria-label="Mover rotina para cima"]');
+      expect(moveRoutineUpBtns.length).toBe(4);
+      await act(async () => {
+        (moveRoutineUpBtns[1] as HTMLButtonElement).click();
+      });
+      await flushMicrotasks();
+      await renderWorkouts();
+
+      const mesoProgram = (await db.programs.toArray()).find((p) => p.name === 'Mesociclo B')!;
+      const mesoRoutines = (await db.routines.where('programId').equals(mesoProgram.id).toArray()).sort(
+        (a, b) => a.order - b.order
+      );
+      expect(mesoRoutines[0].name).toBe('Treino B — Inferiores 1 + Braços');
+      expect(mesoRoutines[1].name).toBe('Treino A1 — Mesociclo B');
+
+      // 4. Voltar ao Programa ABCD pelo seletor e confirmar que continua intacto
+      const programSelect = host.querySelector('select[aria-label="Selecionar programa"]') as HTMLSelectElement;
+      expect(programSelect).not.toBeNull();
+      await act(async () => {
+        programSelect.value = 'prog-abcd';
+        programSelect.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await renderWorkouts();
+
+      expect(host.textContent).toContain('Treino A — Superiores 1');
+      expect(host.textContent).not.toContain('Treino A1 — Mesociclo B');
+      expect(host.textContent).toContain('Tornar Programa Ativo');
+
+      // Reativar Programa ABCD e registrar sessão concluída de Treino A para verificar sugestão -> Treino B
+      await act(async () => {
+        findButtonByText(host, 'Tornar Programa Ativo')!.click();
+      });
+      await flushMicrotasks();
+
+      await db.workoutSessions.put({
+        id: 'ws-rot-a',
+        programId: 'prog-abcd',
+        programName: 'Programa ABCD',
+        routineId: 'rt-treino-a',
+        routineName: 'Treino A — Superiores 1',
+        status: 'completed',
+        date: '2026-11-30',
+        startedAt: '2026-11-30T09:00:00.000Z',
+        finishedAt: '2026-11-30T10:00:00.000Z',
+        durationSec: 3600,
+        exercises: [],
+        totalVolumeKg: 500,
+        totalReps: 30,
+        totalSets: 3,
+        lumbarScore: 0,
+      });
+      await renderWorkouts();
+      expect(host.textContent).toContain('Próximo treino sugerido');
+      expect(host.textContent).toContain('Treino B — Inferiores 1 + Braços');
+      expect(host.textContent).toContain('Último concluído: Treino A — Superiores 1');
+
+      // 5. Arquivar e desarquivar Mesociclo B pelo seletor/botão Arquivar
+      const selectAfterReactivate = host.querySelector(
+        'select[aria-label="Selecionar programa"]'
+      ) as HTMLSelectElement;
+      await act(async () => {
+        selectAfterReactivate.value = mesoProgram.id;
+        selectAfterReactivate.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await renderWorkouts();
+
+      const archiveBtn = [...host.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Arquivar'
+      );
+      expect(archiveBtn).toBeDefined();
+      await act(async () => {
+        archiveBtn!.click();
+      });
+      await flushMicrotasks();
+      await renderWorkouts();
+
+      expect((await db.programs.get(mesoProgram.id))?.isArchived).toBe(true);
+      expect(host.textContent).toContain('Arquivado');
+
+      const unarchiveBtn = [...host.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Desarquivar'
+      );
+      expect(unarchiveBtn).toBeDefined();
+      await act(async () => {
+        unarchiveBtn!.click();
+      });
+      await flushMicrotasks();
+      expect((await db.programs.get(mesoProgram.id))?.isArchived).toBe(false);
+
+      // 6. Exportar e restaurar backup preservando ambos os programas e suas rotinas distintas
+      const exported = await exportBackup(db);
+      expect(exported.schemaVersion).toBe(3);
+      const parsed = parseAndValidateBackup(JSON.stringify(exported));
+      expect(parsed.ok).toBe(true);
+      if (!parsed.ok) return;
+
+      await db.programs.clear();
+      await db.routines.clear();
+      await restoreBackup(db, parsed.payload);
+
+      const restoredPrograms = await db.programs.toArray();
+      expect(restoredPrograms).toHaveLength(2);
+      const restoredAbcd = restoredPrograms.find((p) => p.id === 'prog-abcd');
+      const restoredMeso = restoredPrograms.find((p) => p.name === 'Mesociclo B');
+      expect(restoredAbcd?.isActive).toBe(true);
+      expect(restoredMeso?.isActive).toBe(false);
+
+      const restoredAbcdRoutines = await db.routines.where('programId').equals('prog-abcd').toArray();
+      const restoredMesoRoutines = await db.routines.where('programId').equals(mesoProgram.id).toArray();
+      expect(restoredAbcdRoutines).toHaveLength(4);
+      expect(restoredMesoRoutines).toHaveLength(4);
+      expect(restoredAbcdRoutines.some((r) => r.name === 'Treino A — Superiores 1')).toBe(true);
+      expect(restoredMesoRoutines.some((r) => r.name === 'Treino A1 — Mesociclo B')).toBe(true);
+    }
+  );
+
+  it('salva rotina a partir de ActiveWorkoutView vinculada ao programa (sem deixar órfã)', async () => {
+    const exercises = await db.exercises.toArray();
+    const session = {
+      id: 'ws-save-routine',
+      programId: DEFAULT_PROGRAM_ID,
+      programName: 'Programa ABCD',
+      routineId: 'rt-treino-a',
+      routineName: 'Treino A — Superiores 1',
+      status: 'active' as const,
+      date: '2026-11-30',
+      startedAt: '2026-11-30T10:00:00.000Z',
+      durationSec: 600,
+      totalVolumeKg: 200,
+      totalReps: 10,
+      totalSets: 1,
+      lumbarScore: null,
+      exercises: [
+        {
+          id: 'we-save-1',
+          exerciseId: 'ex-supino-halter',
+          exerciseName: 'Supino Reto com Halteres',
+          equipment: 'Halteres',
+          section: 'main' as const,
+          trackingMode: 'reps' as const,
+          restSec: 90,
+          sets: [
+            {
+              id: 's-save-1',
+              weightKg: 20,
+              reps: 10,
+              intensity: 'M' as const,
+              rir: 2,
+              completed: true,
+            },
+          ],
+        },
+      ],
+    };
+    await db.workoutSessions.put(session);
+
+    await act(async () => {
+      root.render(
+        createElement(ActiveWorkoutView, {
+          session,
+          exercises,
+          completedSessions: [],
+          onMinimize: vi.fn(),
+          onFinished: vi.fn(),
+        })
+      );
+    });
+
+    await act(async () => {
+      findButtonByText(host, 'Finalizar')!.click();
+    });
+    const saveAsRoutineBtn = findButtonByText(document.body, 'Salvar Rotina');
+    expect(saveAsRoutineBtn).toBeDefined();
+    await act(async () => {
+      saveAsRoutineBtn!.click();
+    });
+    await flushMicrotasks();
+
+    const saved = (await db.routines.toArray()).find(
+      (r) => r.name === 'Treino A — Superiores 1 (Cópia)'
+    );
+    expect(saved).toBeDefined();
+    expect(saved?.programId).toBe(DEFAULT_PROGRAM_ID);
+    expect(saved?.order).toBe(4);
+  });
+
+  it(
+    'simulação E2E completa via <App />: abre com dados legados v2 -> migra para Programa ABCD ativo -> duplica -> edita novo -> volta ao ABCD intacto -> exporta e importa backup',
+    { timeout: 20000 },
+    async () => {
+      class LegacyV2AppDB extends Dexie {
+        exercises!: Table<Record<string, unknown>, string>;
+        routines!: Table<Record<string, unknown>, string>;
+        workoutSessions!: Table<Record<string, unknown>, string>;
+        foods!: Table<Record<string, unknown>, string>;
+        mealEntries!: Table<Record<string, unknown>, string>;
+        nutritionGoals!: Table<Record<string, unknown>, string>;
+        dailyCheckins!: Table<Record<string, unknown>, string>;
+        appMeta!: Table<Record<string, unknown>, string>;
+
+        constructor(name: string) {
+          super(name);
+          this.version(1).stores({
+            exercises: 'id, name, muscleGroup',
+            routines: 'id, order, name',
+            workoutSessions: 'id, status, date, startedAt, routineId',
+            foods: 'id, name',
+            mealEntries: 'id, date, mealType, [date+mealType]',
+            nutritionGoals: 'id',
+            dailyCheckins: 'date',
+            appMeta: 'key',
+          });
+          this.version(2).stores({});
+        }
+      }
+
+      let capturedBlob: Blob | null = null;
+      const createObjectURLMock = vi.fn((blob: Blob) => {
+        capturedBlob = blob;
+        return 'blob:e2e-backup';
+      });
+      const revokeObjectURLMock = vi.fn();
+      vi.stubGlobal('URL', {
+        ...URL,
+        createObjectURL: createObjectURLMock,
+        revokeObjectURL: revokeObjectURLMock,
+      });
+      const clickSpy = vi
+        .spyOn(HTMLAnchorElement.prototype, 'click')
+        .mockImplementation(() => {});
+
+      try {
+        // 1. Preparar banco legado v2 no mesmo nome 'GymLogDB'
+        db.close();
+        await db.delete();
+
+        const legacyDb = new LegacyV2AppDB('GymLogDB');
+        await legacyDb.open();
+        await legacyDb.appMeta.bulkPut([
+          { key: 'seeded', value: 'true' },
+          { key: 'seedVersion', value: '8' },
+        ]);
+        await legacyDb.routines.bulkPut([
+          {
+            id: 'rt-treino-a',
+            name: 'Treino A — Superiores 1',
+            order: 0,
+            updatedAt: '2026-11-30T10:00:00.000Z',
+            exercises: [
+              {
+                exerciseId: 'ex-supino-halter',
+                section: 'main',
+                trackingMode: 'reps',
+                targetSets: 3,
+                targetReps: '8-12',
+                restSec: 90,
+              },
+            ],
+          },
+          {
+            id: 'rt-treino-b',
+            name: 'Treino B — Inferiores 1 + Braços',
+            order: 1,
+            updatedAt: '2026-11-30T10:00:00.000Z',
+            exercises: [
+              {
+                exerciseId: 'ex-leg-press',
+                section: 'main',
+                trackingMode: 'reps',
+                targetSets: 3,
+                targetReps: '10-12',
+                restSec: 120,
+              },
+            ],
+          },
+        ]);
+        await legacyDb.workoutSessions.put({
+          id: 'ws-legacy-e2e',
+          routineId: 'rt-treino-a',
+          routineName: 'Treino A — Superiores 1',
+          status: 'completed',
+          date: '2026-11-29',
+          startedAt: '2026-11-29T10:00:00.000Z',
+          finishedAt: '2026-11-29T10:45:00.000Z',
+          durationSec: 2700,
+          exercises: [],
+          totalVolumeKg: 500,
+          totalReps: 30,
+          totalSets: 3,
+          lumbarScore: 0,
+        });
+        legacyDb.close();
+
+        // 2. Abrir o App (dispara Dexie v2 -> v3 + ensureInitialSeed v8 -> v9)
+        await db.open();
+        await act(async () => {
+          root.render(createElement(App));
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 120));
+        });
+        await flushMicrotasks();
+
+        // Ir para aba Treinos
+        await act(async () => {
+          findButtonByText(host, 'Treinos')!.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 60));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Programa ABCD');
+        expect(host.textContent).toContain('Programa Ativo');
+        expect(host.textContent).toContain('Próximo treino sugerido');
+        expect(host.textContent).toContain('Treino B — Inferiores 1 + Braços');
+
+        // 3. Criar programa novo duplicando Programa ABCD
+        const dupBtn = [...host.querySelectorAll('button')].find(
+          (b) => b.textContent?.trim() === 'Duplicar'
+        );
+        expect(dupBtn).toBeDefined();
+        await act(async () => {
+          dupBtn!.click();
+        });
+
+        const progNameInput = document.body.querySelector('#program-name-input') as HTMLInputElement;
+        await act(async () => {
+          setNativeInputValue(progNameInput, 'Mesociclo E2E');
+        });
+        const submitDupBtn = [...document.body.querySelectorAll('button')].find(
+          (b) => b.getAttribute('form') === 'program-form'
+        ) as HTMLButtonElement;
+        await act(async () => {
+          submitDupBtn.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 80));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Mesociclo E2E');
+
+        // Editar primeira rotina no programa novo
+        const editBtns = host.querySelectorAll('button[aria-label="Editar rotina"]');
+        await act(async () => {
+          (editBtns[0] as HTMLButtonElement).click();
+        });
+        const rtNameInput = document.body.querySelector(
+          'input[placeholder*="Treino A"]'
+        ) as HTMLInputElement;
+        await act(async () => {
+          setNativeInputValue(rtNameInput, 'Treino A — Mesociclo E2E');
+        });
+        await act(async () => {
+          findButtonByText(document.body, 'Salvar Rotina')!.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 80));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Treino A — Mesociclo E2E');
+
+        // 4. Voltar para Programa ABCD e confirmar que continua intacto
+        const selectProg = host.querySelector(
+          'select[aria-label="Selecionar programa"]'
+        ) as HTMLSelectElement;
+        await act(async () => {
+          selectProg.value = DEFAULT_PROGRAM_ID;
+          selectProg.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Treino A — Superiores 1');
+        expect(host.textContent).not.toContain('Treino A — Mesociclo E2E');
+
+        // 5. Ir em Ajustes, exportar backup JSON e importar novamente
+        await act(async () => {
+          findButtonByText(host, 'Ajustes')!.click();
+        });
+        await flushMicrotasks();
+
+        await act(async () => {
+          findButtonByText(host, 'Exportar Dados (.json)')!.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 60));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Backup exportado:');
+        expect(capturedBlob).not.toBeNull();
+
+        const exportedText = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result));
+          reader.onerror = () => reject(reader.error);
+          reader.readAsText(capturedBlob!);
+        });
+
+        const backupFile = new File([exportedText], 'gymlog-e2e-backup.json', {
+          type: 'application/json',
+        });
+        if (typeof backupFile.text !== 'function') {
+          Object.defineProperty(backupFile, 'text', { value: async () => exportedText });
+        }
+
+        const fileInput = host.querySelector('input[type="file"]') as HTMLInputElement;
+        Object.defineProperty(fileInput, 'files', {
+          value: [backupFile],
+          configurable: true,
+        });
+        await act(async () => {
+          fileInput.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 60));
+        });
+        await flushMicrotasks();
+
+        expect(document.body.textContent).toContain('2 programas');
+        await act(async () => {
+          findButtonByText(document.body, 'Confirmar Restauração')!.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 100));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Backup restaurado com sucesso!');
+
+        // Voltar para Treinos e confirmar os dois programas intactos após restore
+        await act(async () => {
+          findButtonByText(host, 'Treinos')!.click();
+        });
+        await act(async () => {
+          await new Promise((r) => setTimeout(r, 80));
+        });
+        await flushMicrotasks();
+
+        expect(host.textContent).toContain('Mesociclo E2E');
+        expect(host.textContent).toContain('Treino A — Mesociclo E2E');
+        const restoredSelect = host.querySelector(
+          'select[aria-label="Selecionar programa"]'
+        ) as HTMLSelectElement;
+        expect([...restoredSelect.options].some((o) => o.textContent?.includes('Programa ABCD'))).toBe(true);
+      } finally {
+        clickSpy.mockRestore();
+        vi.unstubAllGlobals();
+        if (!db.isOpen()) {
+          await db.open();
+        }
+      }
     }
   );
 });

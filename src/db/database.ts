@@ -1,16 +1,21 @@
 import Dexie, { type Table } from 'dexie';
-import type {
-  AppMeta,
-  DailyCheckin,
-  Exercise,
-  FoodItem,
-  MealEntry,
-  NutritionGoal,
-  Routine,
-  WorkoutSession,
+import {
+  DEFAULT_PROGRAM_DESCRIPTION,
+  DEFAULT_PROGRAM_ID,
+  DEFAULT_PROGRAM_NAME,
+  type AppMeta,
+  type DailyCheckin,
+  type Exercise,
+  type FoodItem,
+  type MealEntry,
+  type NutritionGoal,
+  type Routine,
+  type WorkoutProgram,
+  type WorkoutSession,
 } from './types';
 
 export class GymLogDB extends Dexie {
+  programs!: Table<WorkoutProgram, string>;
   exercises!: Table<Exercise, string>;
   routines!: Table<Routine, string>;
   workoutSessions!: Table<WorkoutSession, string>;
@@ -70,6 +75,49 @@ export class GymLogDB extends Dexie {
               }));
             }),
         ]);
+      });
+
+    this.version(3)
+      .stores({
+        programs: 'id, name, updatedAt',
+        routines: 'id, programId, order, name',
+        workoutSessions: 'id, status, date, startedAt, routineId, programId',
+      })
+      .upgrade(async (tx) => {
+        const programsTable = tx.table<WorkoutProgram>('programs');
+        const routinesTable = tx.table<Routine>('routines');
+
+        const [existingPrograms, existingRoutines] = await Promise.all([
+          programsTable.toArray(),
+          routinesTable.toArray(),
+        ]);
+
+        const activeProgram = existingPrograms.find((p) => p.isActive && !p.isArchived);
+        const nonArchivedProgram = existingPrograms.find((p) => !p.isArchived);
+        let targetProgramId =
+          activeProgram?.id ?? nonArchivedProgram?.id ?? existingPrograms[0]?.id;
+
+        if (existingRoutines.length > 0 && !targetProgramId) {
+          const now = new Date().toISOString();
+          await programsTable.put({
+            id: DEFAULT_PROGRAM_ID,
+            name: DEFAULT_PROGRAM_NAME,
+            description: DEFAULT_PROGRAM_DESCRIPTION,
+            isActive: true,
+            isArchived: false,
+            createdAt: now,
+            updatedAt: now,
+          });
+          targetProgramId = DEFAULT_PROGRAM_ID;
+        }
+
+        if (targetProgramId) {
+          await routinesTable.toCollection().modify((rt) => {
+            if (!rt.programId) {
+              rt.programId = targetProgramId;
+            }
+          });
+        }
       });
   }
 }

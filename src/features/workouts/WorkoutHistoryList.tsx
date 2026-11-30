@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Clock, Dumbbell, Timer, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
   TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
+  type WorkoutProgram,
   type WorkoutSession,
 } from '../../db/types';
 import { formatDateBr, formatDuration } from '../../utils/date';
@@ -23,11 +24,17 @@ import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 
 interface WorkoutHistoryListProps {
   sessions: WorkoutSession[];
+  programs?: WorkoutProgram[];
 }
 
-export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
+export function WorkoutHistoryList({ sessions, programs }: WorkoutHistoryListProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<WorkoutSession | null>(null);
+
+  const programMap = useMemo(
+    () => new Map((programs ?? []).map((p) => [p.id, p])),
+    [programs]
+  );
 
   const sorted = [...sessions]
     .filter((s) => s.status === 'completed')
@@ -59,6 +66,9 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
     <div className="space-y-3">
       {sorted.map((session) => {
         const isOpen = expandedId === session.id;
+        const programLabel =
+          session.programName ||
+          (session.programId ? programMap.get(session.programId)?.name : undefined);
         const orderedExercises = WORKOUT_SECTIONS.flatMap((sec) =>
           session.exercises.filter((ex) => getExerciseSection(ex) === sec)
         );
@@ -75,6 +85,7 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
                   <p className="text-sm font-semibold text-[#F4F4F6] truncate">
                     {session.routineName}
                   </p>
+                  {programLabel && <Badge tone="neutral">{programLabel}</Badge>}
                   {session.lumbarScore !== null && (
                     <Badge
                       tone={

@@ -385,12 +385,21 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     const migratedDb = new GymLogDB(dbName);
     try {
       await migratedDb.open();
-      expect(migratedDb.verno).toBe(2);
+      expect(migratedDb.verno).toBe(3);
+
+      const prog = await migratedDb.programs.get('prog-abcd');
+      expect(prog).toMatchObject({
+        id: 'prog-abcd',
+        name: 'Programa ABCD',
+        isActive: true,
+        isArchived: false,
+      });
 
       const ex = await migratedDb.exercises.get('ex-v1');
       expect(ex?.trackingMode).toBe('reps');
 
       const rt = await migratedDb.routines.get('rt-v1');
+      expect(rt?.programId).toBe('prog-abcd');
       expect(rt?.exercises[0]).toMatchObject({
         exerciseId: 'ex-v1',
         section: 'main',
@@ -398,6 +407,15 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
       });
 
       const ws = await migratedDb.workoutSessions.get('ws-v1');
+      expect(ws).toMatchObject({
+        id: 'ws-v1',
+        routineId: 'rt-v1',
+        routineName: 'Rotina Legada',
+        status: 'completed',
+        totalVolumeKg: 600,
+        totalReps: 30,
+        totalSets: 3,
+      });
       expect(ws?.exercises[0]).toMatchObject({
         id: 'we-v1',
         section: 'main',
@@ -480,7 +498,8 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
 
     const exported = await exportBackup(testDb);
     expect(exported.schemaVersion).toBe(CURRENT_BACKUP_SCHEMA_VERSION);
-    expect(exported.schemaVersion).toBe(2);
+    expect(exported.schemaVersion).toBe(3);
+    expect(exported.data.programs.length).toBeGreaterThanOrEqual(1);
 
     const parsed = parseAndValidateBackup(JSON.stringify(exported));
     expect(parsed.ok).toBe(true);
@@ -593,6 +612,14 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
 
+    expect(parsed.payload.data.programs).toHaveLength(1);
+    expect(parsed.payload.data.programs[0]).toMatchObject({
+      id: 'prog-abcd',
+      name: 'Programa ABCD',
+      isActive: true,
+      isArchived: false,
+    });
+    expect(parsed.payload.data.routines[0].programId).toBe('prog-abcd');
     expect(parsed.payload.data.exercises[0].trackingMode).toBe('reps');
     expect(parsed.payload.data.routines[0].exercises[0]).toMatchObject({
       section: 'main',
@@ -611,9 +638,17 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     // Também valida normalização direta ao chamar restoreBackup com payload v1 bruto
     await restoreBackup(testDb, legacyBackup as unknown as Parameters<typeof restoreBackup>[1]);
 
+    const restoredProg = await testDb.programs.get('prog-abcd');
+    expect(restoredProg).toMatchObject({
+      id: 'prog-abcd',
+      name: 'Programa ABCD',
+      isActive: true,
+      isArchived: false,
+    });
     const ex = await testDb.exercises.get('ex-legacy');
     expect(ex?.trackingMode).toBe('reps');
     const rt = await testDb.routines.get('rt-legacy');
+    expect(rt?.programId).toBe('prog-abcd');
     expect(rt?.exercises[0]).toMatchObject({ section: 'main', trackingMode: 'reps' });
     const ws = await testDb.workoutSessions.get('ws-legacy');
     expect(ws?.exercises[0]).toMatchObject({ section: 'main', trackingMode: 'reps' });

@@ -13,6 +13,7 @@ import { LumbarCheckinPanel } from './LumbarCheckinPanel';
 
 interface SettingsPageProps {
   counts: {
+    programs?: number;
     routines: number;
     sessions: number;
     exercises: number;
@@ -151,7 +152,7 @@ export function SettingsPage({
         onConfirm={handleApplyAbcd}
         variant="primary"
         title="Carregar rotinas Superiores/Inferiores?"
-        description="As fichas modelo A (Superiores 1), B (Inferiores 1 + Braços), C (Superiores 2) e D (Inferiores 2 + Braços) serão carregadas substituindo as rotinas atuais. Todo o seu histórico de treinos, refeições e check-ins será preservado."
+        description="As fichas modelo A (Superiores 1), B (Inferiores 1 + Braços), C (Superiores 2) e D (Inferiores 2 + Braços) serão recarregadas no Programa ABCD. Outros programas e todo o seu histórico de treinos, refeições e check-ins serão preservados."
         confirmLabel="Carregar Rotinas"
       />
 

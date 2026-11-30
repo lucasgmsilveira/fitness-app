@@ -31,15 +31,16 @@ app/
 │   │   ├── foodCatalog.ts              # Catálogo nutricional BR/RS (TACO, TBCA, IBGE POF)
 │   │   └── muscleAnatomy.ts            # Diagrama anatômico SVG (frente/costas, incluindo `tibialis-anterior`) e regiões musculares
 │   ├── db/
-│   │   ├── types.ts                    # Interfaces TypeScript e constantes de domínio (seções, modos de série, protocolos de tendão)
-│   │   ├── database.ts                 # Instância Dexie (GymLogDB v2), índices e migration v1 -> v2
-│   │   ├── seed.ts                     # Seed inicial (CURRENT_SEED_VERSION='8'), templates warmup/cooldown, bloco Tendões opcional e upgrade
-│   │   └── backup.ts                   # Exportação (schemaVersion 2), validação, normalização v1->v2 e restauração JSON
+│   │   ├── types.ts                    # Interfaces TypeScript e constantes de domínio (programas, seções, modos de série, protocolos de tendão)
+│   │   ├── database.ts                 # Instância Dexie (GymLogDB v3), índices e migrations v1 -> v2 -> v3
+│   │   ├── programs.ts                 # Operações atômicas de programas (criar, duplicar em cópia profunda, ativar, arquivar, reordenar rotinas)
+│   │   ├── seed.ts                     # Seed inicial (CURRENT_SEED_VERSION='9'), Programa ABCD, templates warmup/cooldown, bloco Tendões e upgrade
+│   │   └── backup.ts                   # Exportação (schemaVersion 3), validação, normalização v1/v2->v3 e restauração JSON
 │   ├── features/
 │   │   ├── dashboard/DashboardPage.tsx # Painel inicial (calorias, macros, PRs, gráficos de carga/isometria/peso/freq/lombar)
 │   │   ├── nutrition/                  # Diário alimentar, metas, catálogo, receitas e Open Food Facts
 │   │   ├── settings/                   # Aparência, backup JSON, medidas corporais, check-in
-│   │   └── workouts/                   # Rotinas A/B/C/D, TendonSuggestionModal, StartWorkoutModal, treino ativo (com cadência), RestTimerBar, SetCountdownBar, histórico
+│   │   └── workouts/                   # Programas de treino (seletor, ProgramFormModal, ProgramManagerModal), Rotinas A/B/C/D, TendonSuggestionModal, StartWorkoutModal, treino ativo (com cadência), RestTimerBar, SetCountdownBar, histórico
 │   ├── utils/
 │   │   ├── appearance.ts               # Preferências visuais (fonte, destaque, contraste, densidade)
 │   │   ├── date.ts                     # Datas sempre no fuso local (YYYY-MM-DD)
@@ -47,7 +48,7 @@ app/
 │   │   ├── nutritionMath.ts            # Escala de macros/fibras, base 100g e receitas próprias
 │   │   ├── openFoodFacts.ts            # Consulta opcional por código de barras EAN (Open Food Facts)
 │   │   ├── warmupCooldown.ts           # Helpers e aplicação de templates de aquecimento/volta à calma
-│   │   └── workoutStats.ts             # Volume, PRs, frequência semanal, progressão e resumo por seção/modo
+│   │   └── workoutStats.ts             # Volume, PRs, frequência semanal, próximo treino sugerido e resumo por seção/modo
 │   ├── App.tsx                         # Orquestração de abas, useLiveQuery e modais rápidos
 │   ├── main.tsx                        # Ponto de entrada + registerSW({ immediate: true })
 │   └── index.css                       # Tailwind CSS v4 + tokens de tema escuro
@@ -57,19 +58,22 @@ app/
 │   ├── executionScenes.test.ts         # Testes de cobertura de cenas e animações de execução
 │   ├── exerciseGuides.test.ts          # Testes de cobertura anatômica, animações e ausência de links externos
 │   ├── foodCatalog.test.ts             # Testes do catálogo BR/RS, busca, receitas e Open Food Facts
-│   └── backup.test.ts                  # Testes de seed (v1..v7), migration Dexie v1->v2 e backup v1/v2
+│   ├── programs.test.ts                # Testes de programas, cópia profunda, migration v2->v3, seed v8->v9 e backup v2->v3
+│   ├── workoutFlows.test.ts            # Testes de fluxo UI (seções, tendões, programas e backup)
+│   └── backup.test.ts                  # Testes de seed (v1..v8), migration Dexie v1->v3 e backup v1/v2/v3
 └── vite.config.ts                      # Configuração de base path + VitePWA/Workbox
 ```
 
 ## 2. Banco de Dados Local (IndexedDB + Dexie.js)
 
-Definido em [`src/db/database.ts`](../src/db/database.ts) (`GymLogDB`, versão `2`):
+Definido em [`src/db/database.ts`](../src/db/database.ts) (`GymLogDB`, versão `3`):
 
 | Tabela | Chave / Índices | Conteúdo |
 | :--- | :--- | :--- |
+| `programs` | `id, name, updatedAt` | Programas de treino (`WorkoutProgram`), com `isActive`, `isArchived`, `createdAt` e `updatedAt` (booleanos não indexados no IndexedDB) |
 | `exercises` | `id, name, muscleGroup` | Catálogo de exercícios (padrão + personalizados), com `trackingMode` (`'reps' \| 'time' \| 'cardio'`), `tendonProtocol` opcional (`'isometric' \| 'eccentric' \| 'hsr'`), `defaultTempo` e `defaultDurationSec` |
-| `routines` | `id, order, name` | Fichas de treino A/B/C/D editáveis, com itens separados por `section` (`warmup`, `main`, `cooldown`), `trackingMode` e `tempo` (cadência C-P-E opcional) |
-| `workoutSessions` | `id, status, date, startedAt, routineId` | Sessões ativas (`status: 'active'`) e concluídas (`completed`), com séries suportando carga/reps, `durationSec`, `speedKmh`, `inclinePct`, `tempo` e `tendonProtocol` |
+| `routines` | `id, programId, order, name` | Fichas de treino pertencentes a um programa (`programId`, relação 1:N com cópia profunda ao duplicar), com itens separados por `section` (`warmup`, `main`, `cooldown`), `trackingMode` e `tempo` |
+| `workoutSessions` | `id, status, date, startedAt, routineId, programId` | Sessões ativas (`status: 'active'`) e concluídas (`completed`), com `programId`/`programName` opcionais e séries suportando carga/reps, `durationSec`, `speedKmh`, `inclinePct`, `tempo` e `tendonProtocol` |
 | `foods` | `id, name` | Catálogo de alimentos e receitas próprias (com metadados opcionais: `category`, `preparation`, `source`, `fiber`, `isRegionalRS`, `aliases`, `recipeIngredients`) |
 | `mealEntries` | `id, date, mealType, [date+mealType]` | Itens consumidos no diário alimentar por data (inclui `fiber` opcional) |
 | `nutritionGoals` | `id` (`'default'`) | Metas diárias de kcal, macros e água |
@@ -77,7 +81,9 @@ Definido em [`src/db/database.ts`](../src/db/database.ts) (`GymLogDB`, versão `
 | `appMeta` | `key` | Metadados internos (`seeded`, `seedVersion`, `lastBackupAt`, `lastRestoreAt`, `tendonSuggestionDismissed`) |
 
 - **Migration `v1 → v2` (`GymLogDB`)**: preserva todos os índices da v1 e normaliza registros existentes sem `trackingMode`, `section` ou campos de tempo/cardio, preenchendo `trackingMode: 'reps'` nos exercícios/rotinas/logs, `section: 'main'` nas rotinas e sessões, e `durationSec: null`, `speedKmh: null`, `inclinePct: null` nas séries legadas.
-- **Seed (`CURRENT_SEED_VERSION = '8'`)**: definido em [`src/db/seed.ts`](../src/db/seed.ts), inclui os templates `WARMUP_TEMPLATES` e `COOLDOWN_TEMPLATES` (`upper` e `lower`), 12 exercícios de adaptação tendínea (`SEED_TIMESTAMP_V8`, classificados em `isometric`, `eccentric` e `hsr`), sugestões não destrutivas `TENDON_BLOCK_SUGGESTIONS` (`appendTendonSuggestionsToRoutine`) e upgrades incrementais (`v1..v7 → v8`) que adicionam exercícios faltantes via `upsertMissingCatalogExercises` preservando edições, notas e rotinas do usuário.
+- **Migration `v2 → v3` (`GymLogDB`)**: cria a tabela `programs`, adiciona os índices `programId` em `routines` e `workoutSessions`, cria o programa padrão `prog-abcd` (`"Programa ABCD"`, ativo) quando há rotinas existentes sem programa e vincula todas as rotinas legadas a ele sem alterar exercícios nem sessões históricas.
+- **Modelo de Programas (1:N com cópia profunda)**: implementado em [`src/db/programs.ts`](../src/db/programs.ts), cada `Routine` pertence a um único programa (`programId`). Duplicar um programa gera novas rotinas e clona profundamente o array `exercises` (`deepCloneRoutineExercises`), garantindo que edições no novo programa nunca afetem o programa original. Os helpers mantêm os invariantes: no máximo um programa ativo, programa arquivado nunca permanece ativo e o arquivamento/exclusão do programa ativo promove automaticamente o próximo programa não arquivado.
+- **Seed (`CURRENT_SEED_VERSION = '9'`)**: definido em [`src/db/seed.ts`](../src/db/seed.ts), cria `INITIAL_PROGRAM` (`prog-abcd`) vinculado às 4 rotinas padrão `INITIAL_ROUTINES`, inclui os templates `WARMUP_TEMPLATES` e `COOLDOWN_TEMPLATES` (`upper` e `lower`), 12 exercícios de adaptação tendínea (`SEED_TIMESTAMP_V8`), sugestões não destrutivas `TENDON_BLOCK_SUGGESTIONS` e upgrades incrementais (`v1..v8 → v9`) que vinculam rotinas órfãs sem sobrescrever edições nem apagar múltiplos programas. `applyStarterRoutinesABCD` recarrega apenas o `Programa ABCD`, preservando outros programas e todo o histórico.
 
 ### Seções de Treino, Modos de Série e Protocolos de Tendão
 
@@ -104,16 +110,17 @@ this.version(3).stores({
 });
 ```
 
-## 3. Formato do Backup JSON (`schemaVersion: 2`)
+## 3. Formato do Backup JSON (`schemaVersion: 3`)
 
 Implementado em [`src/db/backup.ts`](../src/db/backup.ts):
 
 ```json
 {
   "app": "gymlog-pwa",
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "exportedAt": "2026-11-30T09:00:00.000Z",
   "data": {
+    "programs": [],
     "exercises": [],
     "routines": [],
     "workoutSessions": [],
@@ -126,9 +133,9 @@ Implementado em [`src/db/backup.ts`](../src/db/backup.ts):
 ```
 
 Regras importantes ao evoluir o backup:
-- `exportBackup` emite sempre `schemaVersion: 2` (`CURRENT_BACKUP_SCHEMA_VERSION = 2`), preservando `section`, `trackingMode`, `durationSec`, `speedKmh`, `inclinePct`, `tendonProtocol`, `defaultTempo`, `defaultDurationSec` e `tempo`.
-- `parseAndValidateBackup` aceita tanto `schemaVersion: 2` quanto backups legados `schemaVersion: 1`, validando `app === 'gymlog-pwa'` e todas as coleções obrigatórias.
-- `normalizeBackupPayload` (aplicado em `parseAndValidateBackup` e `restoreBackup`) preenche os defaults da v2 em backups `schemaVersion: 1` (`trackingMode: 'reps'`, `section: 'main'`, `durationSec: null`, `speedKmh: null`, `inclinePct: null`).
+- `exportBackup` emite sempre `schemaVersion: 3` (`CURRENT_BACKUP_SCHEMA_VERSION = 3`), incluindo `programs` e preservando `programId`/`programName`, `section`, `trackingMode`, `durationSec`, `speedKmh`, `inclinePct`, `tendonProtocol`, `defaultTempo`, `defaultDurationSec` e `tempo`.
+- `parseAndValidateBackup` aceita `schemaVersion: 3`, `schemaVersion: 2` e backups legados `schemaVersion: 1`, validando `app === 'gymlog-pwa'` e todas as coleções obrigatórias (`programs` é obrigatória na v3 e opcional na v1/v2).
+- `normalizeBackupPayload` (aplicado em `parseAndValidateBackup` e `restoreBackup`) preenche os defaults da v2 em backups `schemaVersion: 1`, cria automaticamente o programa padrão `"Programa ABCD"` (`prog-abcd`, ativo) quando um backup legado v1/v2 sem `programs` contém rotinas, e vincula rotinas sem `programId` válido ao programa ativo/padrão.
 - A restauração usa transação `db.transaction('rw', ...)` para limpar e reescrever todas as tabelas atomicamente.
 
 ## 4. Regras e Convenções Críticas

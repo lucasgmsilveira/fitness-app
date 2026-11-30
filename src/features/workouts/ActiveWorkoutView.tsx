@@ -14,6 +14,9 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
+  DEFAULT_PROGRAM_DESCRIPTION,
+  DEFAULT_PROGRAM_ID,
+  DEFAULT_PROGRAM_NAME,
   TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
@@ -422,7 +425,6 @@ export function ActiveWorkoutView({
   }
 
   async function handleSaveAsRoutine() {
-    const count = await db.routines.count();
     const routineExercises: RoutineExercise[] = session.exercises.map((ex) => {
       const meta = exerciseMap.get(ex.exerciseId);
       const section = getExerciseSection(ex);
@@ -478,15 +480,47 @@ export function ActiveWorkoutView({
       };
     });
 
-    const routine: Routine = {
-      id: `rt-${crypto.randomUUID()}`,
-      name: `${session.routineName} (Cópia)`,
-      description: 'Salva a partir de um treino realizado',
-      order: count,
-      updatedAt: new Date().toISOString(),
-      exercises: routineExercises,
-    };
-    await db.routines.put(routine);
+    await db.transaction('rw', [db.programs, db.routines], async () => {
+      const now = new Date().toISOString();
+      const allPrograms = await db.programs.toArray();
+      let targetProgramId =
+        (session.programId && allPrograms.some((p) => p.id === session.programId)
+          ? session.programId
+          : undefined) ??
+        allPrograms.find((p) => p.isActive && !p.isArchived)?.id ??
+        allPrograms.find((p) => !p.isArchived)?.id ??
+        allPrograms[0]?.id;
+
+      if (!targetProgramId) {
+        targetProgramId = DEFAULT_PROGRAM_ID;
+        await db.programs.put({
+          id: DEFAULT_PROGRAM_ID,
+          name: DEFAULT_PROGRAM_NAME,
+          description: DEFAULT_PROGRAM_DESCRIPTION,
+          isActive: true,
+          isArchived: false,
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
+
+      const programRoutines = await db.routines
+        .where('programId')
+        .equals(targetProgramId)
+        .toArray();
+      const nextOrder = programRoutines.reduce((max, r) => Math.max(max, r.order), -1) + 1;
+
+      const routine: Routine = {
+        id: `rt-${crypto.randomUUID()}`,
+        programId: targetProgramId,
+        name: `${session.routineName} (Cópia)`,
+        description: 'Salva a partir de um treino realizado',
+        order: nextOrder,
+        updatedAt: now,
+        exercises: routineExercises,
+      };
+      await db.routines.put(routine);
+    });
   }
 
   async function handleDiscard() {

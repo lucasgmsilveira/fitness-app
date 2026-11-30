@@ -1,5 +1,6 @@
 import {
   TENDON_PROTOCOL_SHORT_LABELS,
+  type Routine,
   type TendonProtocol,
   type TrackingMode,
   type WorkoutExerciseLog,
@@ -83,6 +84,12 @@ export interface WeeklyFrequencyPoint {
   label: string;
   weekStart: string;
   count: number;
+}
+
+export interface NextRoutineSuggestion {
+  routine: Routine;
+  lastCompletedSession: WorkoutSession | null;
+  reason: 'first' | 'rotation' | 'fallback';
 }
 
 export function getExerciseSection(ex: { section?: WorkoutSection }): WorkoutSection {
@@ -443,4 +450,61 @@ export function getWeeklyWorkoutFrequency(
   }
 
   return result;
+}
+
+export function getSuggestedNextRoutine(
+  programId: string | undefined,
+  programRoutines: Routine[],
+  sessions: WorkoutSession[]
+): NextRoutineSuggestion | null {
+  if (programRoutines.length === 0) return null;
+
+  const sorted = [...programRoutines].sort(
+    (a, b) => a.order - b.order || a.id.localeCompare(b.id)
+  );
+  const routineIdSet = new Set(sorted.map((r) => r.id));
+
+  const completedDescending = sessions
+    .filter((s) => s.status === 'completed')
+    .sort((a, b) => {
+      const timeA = a.finishedAt || a.startedAt || a.date;
+      const timeB = b.finishedAt || b.startedAt || b.date;
+      return timeB.localeCompare(timeA) || b.date.localeCompare(a.date);
+    });
+
+  const lastCompletedSession =
+    completedDescending.find(
+      (s) =>
+        (programId !== undefined && s.programId === programId) ||
+        (!s.programId &&
+          typeof s.routineId === 'string' &&
+          s.routineId.length > 0 &&
+          routineIdSet.has(s.routineId))
+    ) ?? null;
+
+  if (!lastCompletedSession) {
+    return {
+      routine: sorted[0],
+      lastCompletedSession: null,
+      reason: 'first',
+    };
+  }
+
+  const idx = lastCompletedSession.routineId
+    ? sorted.findIndex((r) => r.id === lastCompletedSession.routineId)
+    : -1;
+
+  if (idx !== -1) {
+    return {
+      routine: sorted[(idx + 1) % sorted.length],
+      lastCompletedSession,
+      reason: 'rotation',
+    };
+  }
+
+  return {
+    routine: sorted[0],
+    lastCompletedSession,
+    reason: 'fallback',
+  };
 }

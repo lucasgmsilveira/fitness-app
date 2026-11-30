@@ -1,13 +1,40 @@
 import type { GymLogDB } from './database';
-import type { Exercise, FoodItem, NutritionGoal, Routine, RoutineExercise } from './types';
+import {
+  DEFAULT_PROGRAM_DESCRIPTION,
+  DEFAULT_PROGRAM_ID,
+  DEFAULT_PROGRAM_NAME,
+  type Exercise,
+  type FoodItem,
+  type NutritionGoal,
+  type Routine,
+  type RoutineExercise,
+  type WorkoutProgram,
+} from './types';
 import { INITIAL_FOODS, SEED_TIMESTAMP_V1 } from '../data/foodCatalog';
 
-export { INITIAL_FOODS, SEED_TIMESTAMP_V1 };
-export const CURRENT_SEED_VERSION = '8';
+export {
+  DEFAULT_PROGRAM_DESCRIPTION,
+  DEFAULT_PROGRAM_ID,
+  DEFAULT_PROGRAM_NAME,
+  INITIAL_FOODS,
+  SEED_TIMESTAMP_V1,
+};
+export const CURRENT_SEED_VERSION = '9';
 export const SEED_TIMESTAMP_V4 = '2026-11-23T20:15:00.000Z';
 export const SEED_TIMESTAMP_V6 = '2026-11-29T22:00:00.000Z';
 export const SEED_TIMESTAMP_V7 = '2026-11-30T09:00:00.000Z';
 export const SEED_TIMESTAMP_V8 = '2026-11-30T14:00:00.000Z';
+export const SEED_TIMESTAMP_V9 = '2026-11-30T18:00:00.000Z';
+
+export const INITIAL_PROGRAM: WorkoutProgram = {
+  id: DEFAULT_PROGRAM_ID,
+  name: DEFAULT_PROGRAM_NAME,
+  description: DEFAULT_PROGRAM_DESCRIPTION,
+  isActive: true,
+  isArchived: false,
+  createdAt: SEED_TIMESTAMP_V9,
+  updatedAt: SEED_TIMESTAMP_V9,
+};
 
 export const INITIAL_EXERCISES: Exercise[] = [
   // Core e estabilidade
@@ -243,6 +270,7 @@ export const COOLDOWN_TEMPLATES: Record<'upper' | 'lower', RoutineExercise[]> = 
 export const INITIAL_ROUTINES: Routine[] = [
   {
     id: 'rt-treino-a',
+    programId: DEFAULT_PROGRAM_ID,
     name: 'Treino A — Superiores 1',
     description: 'Torso 1: alternância empurrar/puxar para desempenho e menor fadiga articular (ombros/cotovelos).',
     order: 0,
@@ -299,6 +327,7 @@ export const INITIAL_ROUTINES: Routine[] = [
   },
   {
     id: 'rt-treino-b',
+    programId: DEFAULT_PROGRAM_ID,
     name: 'Treino B — Inferiores 1 + Braços',
     description: 'Limbs 1 (Torso/Limbs): ativação de core lombar, composto de pernas primeiro e braços com apoio ao final.',
     order: 1,
@@ -364,6 +393,7 @@ export const INITIAL_ROUTINES: Routine[] = [
   },
   {
     id: 'rt-treino-c',
+    programId: DEFAULT_PROGRAM_ID,
     name: 'Treino C — Superiores 2',
     description: 'Torso 2: equilíbrio empurrar/puxar em máquinas apoiadas, sem elevação frontal redundante.',
     order: 2,
@@ -420,6 +450,7 @@ export const INITIAL_ROUTINES: Routine[] = [
   },
   {
     id: 'rt-treino-d',
+    programId: DEFAULT_PROGRAM_ID,
     name: 'Treino D — Inferiores 2 + Braços',
     description: 'Limbs 2: completa posteriores, glúteos, estabilidade pélvica e quadríceps sem carga axial + braços suaves.',
     order: 3,
@@ -766,6 +797,52 @@ async function upsertCatalogFoods(db: GymLogDB): Promise<{ added: number; enrich
   return { added, enriched };
 }
 
+async function ensureRoutineProgramLinksAndActive(db: GymLogDB): Promise<void> {
+  const [programs, routines] = await Promise.all([
+    db.programs.toArray(),
+    db.routines.toArray(),
+  ]);
+
+  let currentPrograms = programs;
+  const routinesMissingProgram = routines.filter((r) => !r.programId);
+
+  if (routinesMissingProgram.length > 0 && currentPrograms.length === 0) {
+    await db.programs.put(INITIAL_PROGRAM);
+    currentPrograms = [INITIAL_PROGRAM];
+  }
+
+  const nonArchivedSorted = currentPrograms
+    .filter((p) => !p.isArchived)
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id));
+
+  const activeNonArchived = nonArchivedSorted.find((p) => p.isActive);
+  if (!activeNonArchived && nonArchivedSorted.length > 0) {
+    const promoted: WorkoutProgram = {
+      ...nonArchivedSorted[0],
+      isActive: true,
+      updatedAt: new Date().toISOString(),
+    };
+    await db.programs.put(promoted);
+    currentPrograms = currentPrograms.map((p) => (p.id === promoted.id ? promoted : p));
+  }
+
+  if (routinesMissingProgram.length > 0) {
+    const targetProgramId =
+      currentPrograms.find((p) => !p.isArchived && p.isActive)?.id ??
+      nonArchivedSorted[0]?.id ??
+      currentPrograms[0]?.id;
+
+    if (targetProgramId) {
+      await db.routines.bulkPut(
+        routinesMissingProgram.map((rt) => ({
+          ...rt,
+          programId: targetProgramId,
+        }))
+      );
+    }
+  }
+}
+
 export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
   const seeded = await db.appMeta.get('seeded');
   const seedVersion = await db.appMeta.get('seedVersion');
@@ -775,7 +852,7 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
 
   await db.transaction(
     'rw',
-    [db.exercises, db.routines, db.foods, db.nutritionGoals, db.appMeta],
+    [db.programs, db.exercises, db.routines, db.foods, db.nutritionGoals, db.appMeta],
     async () => {
       const seededAgain = await db.appMeta.get('seeded');
       const versionAgain = await db.appMeta.get('seedVersion');
@@ -787,9 +864,19 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
         if ((await db.exercises.count()) === 0) {
           await db.exercises.bulkPut(INITIAL_EXERCISES);
         }
-        if ((await db.routines.count()) === 0) {
+
+        const [programCount, routineCount] = await Promise.all([
+          db.programs.count(),
+          db.routines.count(),
+        ]);
+
+        if (programCount === 0 && routineCount === 0) {
+          await db.programs.put(INITIAL_PROGRAM);
           await db.routines.bulkPut(INITIAL_ROUTINES);
+        } else {
+          await ensureRoutineProgramLinksAndActive(db);
         }
+
         if ((await db.foods.count()) === 0) {
           await db.foods.bulkPut(INITIAL_FOODS);
         }
@@ -797,52 +884,72 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
           await db.nutritionGoals.put(INITIAL_GOAL);
         }
       } else {
-        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v7 -> v8) sem apagar edições
-        const isPreV4 = !['4', '5', '6', '7'].includes(versionAgain?.value ?? '');
+        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v8 -> v9) sem apagar edições
+        const isPreV4 = !['4', '5', '6', '7', '8'].includes(versionAgain?.value ?? '');
         await upsertMissingCatalogExercises(db, isPreV4);
         if (isPreV4) {
           await upsertCatalogFoods(db);
         }
+
         const currentRoutines = await db.routines.toArray();
         for (const routine of currentRoutines) {
-          const entry = routine.exercises.find(e => e.exerciseId === 'ex-remada-apoiada' &&
-            e.notes === 'Remada máquina aberta com peito apoiado: zero cisalhamento lombar; retrair escápulas sem encolher ombros.');
+          const entry = routine.exercises.find(
+            (e) =>
+              e.exerciseId === 'ex-remada-apoiada' &&
+              e.notes ===
+                'Remada máquina aberta com peito apoiado: zero cisalhamento lombar; retrair escápulas sem encolher ombros.'
+          );
           if (entry) {
-            entry.notes = 'Apoie o peito no banco inclinado e puxe os halteres junto às costelas.';
+            entry.notes =
+              'Apoie o peito no banco inclinado e puxe os halteres junto às costelas.';
             await db.routines.put(routine);
           }
         }
-        const isUntouchedV1Default =
-          currentRoutines.length === 2 &&
-          currentRoutines.every(
-            (r) =>
-              (r.id === 'rt-treino-a' || r.id === 'rt-treino-b') &&
-              r.updatedAt === SEED_TIMESTAMP_V1
-          );
-        const isUntouchedV2V3Default =
-          currentRoutines.length === 4 &&
-          currentRoutines.every(
-            (r) =>
-              (r.id === 'rt-treino-a' ||
-                r.id === 'rt-treino-b' ||
-                r.id === 'rt-treino-c' ||
-                r.id === 'rt-treino-d') &&
-              r.updatedAt === SEED_TIMESTAMP_V1
-          );
-        const isUntouchedV4V6Default =
-          currentRoutines.length === 4 &&
-          currentRoutines.every(
-            (r) =>
-              (r.id === 'rt-treino-a' ||
-                r.id === 'rt-treino-b' ||
-                r.id === 'rt-treino-c' ||
-                r.id === 'rt-treino-d') &&
-              r.updatedAt === SEED_TIMESTAMP_V4
-          );
-        if (isUntouchedV1Default || isUntouchedV2V3Default || isUntouchedV4V6Default) {
-          await db.routines.clear();
-          await db.routines.bulkPut(INITIAL_ROUTINES);
+
+        const currentPrograms = await db.programs.toArray();
+        const canReplaceUntouchedDefaults =
+          currentPrograms.length <= 1 &&
+          currentPrograms.every((p) => p.id === DEFAULT_PROGRAM_ID);
+
+        if (canReplaceUntouchedDefaults) {
+          const isUntouchedV1Default =
+            currentRoutines.length === 2 &&
+            currentRoutines.every(
+              (r) =>
+                (r.id === 'rt-treino-a' || r.id === 'rt-treino-b') &&
+                r.updatedAt === SEED_TIMESTAMP_V1
+            );
+          const isUntouchedV2V3Default =
+            currentRoutines.length === 4 &&
+            currentRoutines.every(
+              (r) =>
+                (r.id === 'rt-treino-a' ||
+                  r.id === 'rt-treino-b' ||
+                  r.id === 'rt-treino-c' ||
+                  r.id === 'rt-treino-d') &&
+                r.updatedAt === SEED_TIMESTAMP_V1
+            );
+          const isUntouchedV4V6Default =
+            currentRoutines.length === 4 &&
+            currentRoutines.every(
+              (r) =>
+                (r.id === 'rt-treino-a' ||
+                  r.id === 'rt-treino-b' ||
+                  r.id === 'rt-treino-c' ||
+                  r.id === 'rt-treino-d') &&
+                r.updatedAt === SEED_TIMESTAMP_V4
+            );
+
+          if (isUntouchedV1Default || isUntouchedV2V3Default || isUntouchedV4V6Default) {
+            if (currentPrograms.length === 0) {
+              await db.programs.put(INITIAL_PROGRAM);
+            }
+            await db.routines.bulkDelete(currentRoutines.map((r) => r.id));
+            await db.routines.bulkPut(INITIAL_ROUTINES);
+          }
         }
+
+        await ensureRoutineProgramLinksAndActive(db);
       }
 
       await db.appMeta.put({ key: 'seeded', value: 'true' });
@@ -863,19 +970,59 @@ export async function syncFoodCatalog(
 }
 
 export async function applyStarterRoutinesABCD(db: GymLogDB): Promise<void> {
-  await db.transaction('rw', [db.exercises, db.routines, db.appMeta], async () => {
-    await upsertMissingCatalogExercises(db);
-    await db.routines.clear();
-    await db.routines.bulkPut(INITIAL_ROUTINES);
-    await db.appMeta.put({ key: 'seeded', value: 'true' });
-    await db.appMeta.put({ key: 'seedVersion', value: CURRENT_SEED_VERSION });
-  });
+  await db.transaction(
+    'rw',
+    [db.programs, db.exercises, db.routines, db.appMeta],
+    async () => {
+      await upsertMissingCatalogExercises(db);
+
+      const now = new Date().toISOString();
+      const allPrograms = await db.programs.toArray();
+      const existingDefault = allPrograms.find((p) => p.id === DEFAULT_PROGRAM_ID);
+
+      const programsToPut: WorkoutProgram[] = allPrograms
+        .filter((p) => p.id !== DEFAULT_PROGRAM_ID && p.isActive)
+        .map((p) => ({ ...p, isActive: false, updatedAt: now }));
+
+      programsToPut.push(
+        existingDefault
+          ? {
+              ...existingDefault,
+              isArchived: false,
+              isActive: true,
+              updatedAt: now,
+            }
+          : {
+              ...INITIAL_PROGRAM,
+              isArchived: false,
+              isActive: true,
+              createdAt: now,
+              updatedAt: now,
+            }
+      );
+
+      await db.programs.bulkPut(programsToPut);
+
+      const allRoutines = await db.routines.toArray();
+      const routineIdsToDelete = allRoutines
+        .filter((r) => !r.programId || r.programId === DEFAULT_PROGRAM_ID)
+        .map((r) => r.id);
+      if (routineIdsToDelete.length > 0) {
+        await db.routines.bulkDelete(routineIdsToDelete);
+      }
+
+      await db.routines.bulkPut(INITIAL_ROUTINES);
+      await db.appMeta.put({ key: 'seeded', value: 'true' });
+      await db.appMeta.put({ key: 'seedVersion', value: CURRENT_SEED_VERSION });
+    }
+  );
 }
 
 export async function resetDatabase(db: GymLogDB, withSeed: boolean): Promise<void> {
   await db.transaction(
     'rw',
     [
+      db.programs,
       db.exercises,
       db.routines,
       db.workoutSessions,
@@ -887,6 +1034,7 @@ export async function resetDatabase(db: GymLogDB, withSeed: boolean): Promise<vo
     ],
     async () => {
       await Promise.all([
+        db.programs.clear(),
         db.exercises.clear(),
         db.routines.clear(),
         db.workoutSessions.clear(),
@@ -898,6 +1046,7 @@ export async function resetDatabase(db: GymLogDB, withSeed: boolean): Promise<vo
       ]);
 
       if (withSeed) {
+        await db.programs.put(INITIAL_PROGRAM);
         await db.exercises.bulkPut(INITIAL_EXERCISES);
         await db.routines.bulkPut(INITIAL_ROUTINES);
         await db.foods.bulkPut(INITIAL_FOODS);

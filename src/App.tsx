@@ -28,6 +28,7 @@ export function App() {
     void ensureInitialSeed(db).then(() => setReady(true));
   }, []);
 
+  const programs = useLiveQuery(() => db.programs.toArray(), []) ?? [];
   const exercises = useLiveQuery(() => db.exercises.toArray(), []) ?? [];
   const routines = useLiveQuery(() => db.routines.toArray(), []) ?? [];
   const sessions = useLiveQuery(() => db.workoutSessions.toArray(), []) ?? [];
@@ -130,6 +131,7 @@ export function App() {
 
       {tab === 'workouts' && (
         <WorkoutsPage
+          programs={programs}
           routines={routines}
           exercises={exercises}
           sessions={sessions}
@@ -141,6 +143,7 @@ export function App() {
       {tab === 'settings' && (
         <SettingsPage
           counts={{
+            programs: programs.length,
             routines: routines.length,
             sessions: completedSessions.length,
             exercises: exercises.length,
