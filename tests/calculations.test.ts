@@ -7,12 +7,16 @@ import {
 } from '../src/utils/date';
 import { calculateScaledMacros, sumNutritionEntries } from '../src/utils/nutritionMath';
 import {
+  computeMainTimeSummary,
   computeRecentPRs,
   computeSectionSummary,
   computeSessionTotals,
   formatSetSummary,
+  formatTempoBreakdown,
+  formatTimeUnderTension,
   getExerciseProgressSeries,
   getPreviousExercisePerformance,
+  getTimeExerciseProgressSeries,
   getWeeklyWorkoutFrequency,
 } from '../src/utils/workoutStats';
 import type { WorkoutSession } from '../src/db/types';
@@ -531,5 +535,105 @@ describe('Estatísticas de treino', () => {
       date: '2026-11-24',
       summary: '00:20',
     });
+  });
+
+  it('interpreta cadência e isola séries por tempo de volume (kg) e PRs, medindo TUT e carga na sustentação', () => {
+    expect(formatTempoBreakdown('3-0-3')).toBe('3s subir · 0s pausa · 3s descer');
+    expect(formatTempoBreakdown('1-0-4')).toBe('1s subir · 0s pausa · 4s descer');
+    expect(formatTempoBreakdown('  ')).toBeNull();
+    expect(formatTimeUnderTension(135)).toBe('2m 15s');
+
+    const tendonSessions: WorkoutSession[] = [
+      {
+        id: 's-tendon-1',
+        routineName: 'Treino B',
+        status: 'completed',
+        date: '2026-11-28',
+        startedAt: '2026-11-28T10:00:00.000Z',
+        durationSec: 2400,
+        totalVolumeKg: 0,
+        totalReps: 0,
+        totalSets: 0,
+        lumbarScore: 0,
+        exercises: [
+          {
+            id: 'we-wall-sit',
+            exerciseId: 'ex-wall-sit-isometrico',
+            exerciseName: 'Agachamento Isométrico na Parede (Wall Sit)',
+            equipment: 'Peso corporal',
+            section: 'main',
+            trackingMode: 'time',
+            tendonProtocol: 'isometric',
+            targetDurationSec: 45,
+            sets: [
+              { id: 'ws-1', weightKg: 10, reps: 99, durationSec: 45, intensity: 'M', rir: 2, completed: true },
+              { id: 'ws-2', weightKg: 15, reps: null, durationSec: 45, intensity: 'P', rir: 1, completed: true },
+            ],
+          },
+          {
+            id: 'we-flexora-hsr',
+            exerciseId: 'ex-flexora-sentado-hsr',
+            exerciseName: 'Cadeira Flexora Sentado HSR',
+            equipment: 'Máquina',
+            section: 'main',
+            trackingMode: 'reps',
+            tendonProtocol: 'hsr',
+            tempo: '3-0-3',
+            sets: [
+              { id: 'fh-1', weightKg: 40, reps: 10, intensity: 'M', rir: 2, completed: true },
+            ],
+          },
+        ],
+      },
+      {
+        id: 's-tendon-2',
+        routineName: 'Treino B',
+        status: 'completed',
+        date: '2026-11-30',
+        startedAt: '2026-11-30T10:00:00.000Z',
+        durationSec: 2500,
+        totalVolumeKg: 0,
+        totalReps: 0,
+        totalSets: 0,
+        lumbarScore: 0,
+        exercises: [
+          {
+            id: 'we-wall-sit-2',
+            exerciseId: 'ex-wall-sit-isometrico',
+            exerciseName: 'Agachamento Isométrico na Parede (Wall Sit)',
+            equipment: 'Peso corporal',
+            section: 'main',
+            trackingMode: 'time',
+            tendonProtocol: 'isometric',
+            targetDurationSec: 45,
+            sets: [
+              { id: 'ws-3', weightKg: 20, reps: null, durationSec: 50, intensity: 'P', rir: 1, completed: true },
+            ],
+          },
+        ],
+      },
+    ];
+
+    expect(computeSessionTotals(tendonSessions[0].exercises)).toEqual({
+      totalVolumeKg: 400,
+      totalReps: 10,
+      totalSets: 3,
+    });
+
+    const prs = computeRecentPRs(tendonSessions, 10);
+    expect(prs.map((p) => p.exerciseId)).toEqual(['ex-flexora-sentado-hsr']);
+    expect(getExerciseProgressSeries(tendonSessions, 'ex-wall-sit-isometrico')).toEqual([]);
+
+    expect(computeMainTimeSummary(tendonSessions[0].exercises)).toEqual({
+      timeCompletedSets: 2,
+      totalTimeUnderTensionSec: 90,
+      maxHoldWeightKg: 15,
+      hasTimeSets: true,
+    });
+
+    expect(getTimeExerciseProgressSeries(tendonSessions, 'ex-wall-sit-isometrico')).toEqual([
+      { date: '2026-11-28', totalDurationSec: 90, maxDurationSec: 45, maxWeightKg: 15, completedSets: 2 },
+      { date: '2026-11-30', totalDurationSec: 50, maxDurationSec: 50, maxWeightKg: 20, completedSets: 1 },
+    ]);
   });
 });

@@ -1,16 +1,20 @@
 import { useState } from 'react';
-import { Calendar, ChevronDown, ChevronUp, Clock, Dumbbell, Trash2 } from 'lucide-react';
+import { Calendar, ChevronDown, ChevronUp, Clock, Dumbbell, Timer, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
+  TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
   type WorkoutSession,
 } from '../../db/types';
 import { formatDateBr, formatDuration } from '../../utils/date';
 import {
+  computeMainTimeSummary,
   formatSetSummary,
+  formatTimeUnderTension,
   getExerciseSection,
   getTrackingMode,
+  TENDON_PROTOCOL_BADGE_TONES,
 } from '../../utils/workoutStats';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
@@ -58,6 +62,7 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
         const orderedExercises = WORKOUT_SECTIONS.flatMap((sec) =>
           session.exercises.filter((ex) => getExerciseSection(ex) === sec)
         );
+        const timeSummary = computeMainTimeSummary(session.exercises);
         return (
           <Card key={session.id} className="p-0 overflow-hidden">
             <button
@@ -111,6 +116,27 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
                   </p>
                 )}
 
+                {timeSummary.hasTimeSets && (
+                  <div className="rounded-xl bg-[#1E1E24] border border-sky-500/25 px-3 py-2 flex items-center gap-2 text-xs text-[#D1D5DB]">
+                    <Timer className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+                    <span className="tabular-nums">
+                      Tempo sob tensão (Principal):{' '}
+                      <strong className="text-[#F4F4F6]">
+                        {formatTimeUnderTension(timeSummary.totalTimeUnderTensionSec)}
+                      </strong>
+                      {timeSummary.maxHoldWeightKg !== null && (
+                        <>
+                          {' '}
+                          · Carga máx:{' '}
+                          <strong className="text-[#F4F4F6]">
+                            {timeSummary.maxHoldWeightKg}kg
+                          </strong>
+                        </>
+                      )}
+                    </span>
+                  </div>
+                )}
+
                 <div className="space-y-2">
                   {orderedExercises.map((ex) => {
                     const done = ex.sets.filter((s) => s.completed);
@@ -131,6 +157,19 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
                               className="text-[0.6875rem] px-1.5 py-0"
                             >
                               {WORKOUT_SECTION_LABELS[section]}
+                            </Badge>
+                          )}
+                          {ex.tendonProtocol && (
+                            <Badge
+                              tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}
+                              className="text-[0.6875rem] px-1.5 py-0"
+                            >
+                              {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                            </Badge>
+                          )}
+                          {ex.tempo && (
+                            <Badge tone="neutral" className="text-[0.6875rem] px-1.5 py-0">
+                              Cad. {ex.tempo}
                             </Badge>
                           )}
                         </div>

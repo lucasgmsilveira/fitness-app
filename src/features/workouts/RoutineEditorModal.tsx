@@ -1,8 +1,15 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
-import { COOLDOWN_TEMPLATES, WARMUP_TEMPLATES } from '../../db/seed';
 import {
+  appendTendonSuggestionsToRoutine,
+  COOLDOWN_TEMPLATES,
+  TENDON_BLOCK_SUGGESTIONS,
+  WARMUP_TEMPLATES,
+  type TendonBlockKey,
+} from '../../db/seed';
+import {
+  TENDON_PROTOCOL_SHORT_LABELS,
   TRACKING_MODES,
   TRACKING_MODE_LABELS,
   WORKOUT_SECTIONS,
@@ -13,8 +20,13 @@ import {
   type TrackingMode,
   type WorkoutSection,
 } from '../../db/types';
-import { getExerciseSection, getTrackingMode } from '../../utils/workoutStats';
+import {
+  getExerciseSection,
+  getTrackingMode,
+  TENDON_PROTOCOL_BADGE_TONES,
+} from '../../utils/workoutStats';
 import { Modal } from '../../components/ui/Modal';
+import { Badge } from '../../components/ui/Badge';
 import { ExercisePickerModal } from './ExercisePickerModal';
 
 interface RoutineEditorModalProps {
@@ -93,13 +105,15 @@ export function RoutineEditorModal({
 
     let newItem: RoutineExercise;
     if (mode === 'time') {
+      const dur = ex.defaultDurationSec ?? (ex.tendonProtocol === 'isometric' ? 45 : 30);
       newItem = {
         exerciseId: ex.id,
         section: targetSection,
         trackingMode: 'time',
-        targetSets: 1,
-        targetDurationSec: 30,
-        targetReps: '30s',
+        targetSets: ex.tendonProtocol === 'isometric' ? 5 : 1,
+        targetDurationSec: dur,
+        targetReps: `${dur}s`,
+        tempo: ex.defaultTempo,
         restSec: ex.defaultRestSec || 30,
       };
     } else if (mode === 'cardio') {
@@ -121,6 +135,7 @@ export function RoutineEditorModal({
         trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
+        tempo: ex.defaultTempo,
         restSec: ex.defaultRestSec || 90,
       };
     }
@@ -217,6 +232,31 @@ export function RoutineEditorModal({
     });
   }
 
+  function applyTendonSuggestion(key: TendonBlockKey) {
+    const suggestion = TENDON_BLOCK_SUGGESTIONS[key];
+    setItems((prev) => {
+      const draftRoutine: Routine = {
+        id: routine?.id ?? 'draft',
+        name: name || 'Rascunho',
+        order: routine?.order ?? nextOrder,
+        exercises: prev,
+        updatedAt: new Date().toISOString(),
+      };
+      const { routine: nextRoutine, addedCount } = appendTendonSuggestionsToRoutine(
+        draftRoutine,
+        suggestion.exercises
+      );
+      if (addedCount === 0) return prev;
+      return sortItemsBySection(
+        nextRoutine.exercises.map((item) => ({
+          ...item,
+          section: getExerciseSection(item),
+          trackingMode: getTrackingMode(item),
+        }))
+      );
+    });
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     const cleanName = name.trim();
@@ -226,6 +266,7 @@ export function RoutineEditorModal({
       ...item,
       section: getExerciseSection(item),
       trackingMode: getTrackingMode(item),
+      tempo: item.tempo?.trim() || undefined,
       notes: item.notes?.trim() || undefined,
     }));
 
@@ -341,6 +382,29 @@ export function RoutineEditorModal({
                     </div>
                   )}
 
+                  {section === 'main' && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[0.75rem] text-[#9CA3AF]">+ Tendões:</span>
+                      {(
+                        [
+                          ['A', 'Sup 1'],
+                          ['B', 'Inf 1'],
+                          ['C', 'Sup 2'],
+                          ['D', 'Inf 2'],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <button
+                          key={key}
+                          type="button"
+                          onClick={() => applyTendonSuggestion(key)}
+                          className="px-2 py-1 rounded-lg bg-[#1E1E24] border border-[#2C2C35] text-[0.75rem] text-[#D1D5DB] hover:text-white hover:border-[#F97316]/50"
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
                   {sectionEntries.length === 0 ? (
                     <div className="p-3.5 rounded-xl border border-dashed border-[#2C2C35] text-center text-xs text-[#6B7280]">
                       Nenhum exercício neste bloco.
@@ -360,9 +424,19 @@ export function RoutineEditorModal({
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <p className="text-sm font-medium text-[#F4F4F6] truncate">
-                                  {posInSection + 1}. {ex?.name ?? 'Exercício removido'}
-                                </p>
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <p className="text-sm font-medium text-[#F4F4F6] truncate">
+                                    {posInSection + 1}. {ex?.name ?? 'Exercício removido'}
+                                  </p>
+                                  {ex?.tendonProtocol && (
+                                    <Badge
+                                      tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}
+                                      className="text-[0.6875rem] px-1.5 py-0 shrink-0"
+                                    >
+                                      {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                                    </Badge>
+                                  )}
+                                </div>
                                 <p className="text-[0.8125rem] text-[#9CA3AF]">
                                   {ex ? `${ex.muscleGroup} · ${ex.equipment}` : item.exerciseId}
                                 </p>
@@ -442,112 +516,170 @@ export function RoutineEditorModal({
                             </div>
 
                             {mode === 'reps' && (
-                              <div className="grid grid-cols-3 gap-2">
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Séries
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={15}
-                                    value={item.targetSets}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        targetSets: Math.max(1, Number(e.target.value) || 1),
-                                      })
-                                    }
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
-                                  />
+                              <div className="space-y-2">
+                                <div className="grid grid-cols-3 gap-2">
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Séries
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={15}
+                                      value={item.targetSets}
+                                      onChange={(e) =>
+                                        updateItem(idx, {
+                                          targetSets: Math.max(1, Number(e.target.value) || 1),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Reps alvo
+                                    </label>
+                                    <input
+                                      type="text"
+                                      value={item.targetReps}
+                                      onChange={(e) =>
+                                        updateItem(idx, { targetReps: e.target.value })
+                                      }
+                                      placeholder="8-12"
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Descanso (s)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={15}
+                                      max={600}
+                                      value={item.restSec}
+                                      onChange={(e) =>
+                                        updateItem(idx, {
+                                          restSec: Math.max(15, Number(e.target.value) || 60),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
                                 </div>
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Reps alvo
-                                  </label>
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <label className="block text-[0.75rem] text-[#9CA3AF]">
+                                      Cadência (C-P-E, opc.)
+                                    </label>
+                                    <div className="flex items-center gap-1">
+                                      {(['3-0-3', '1-0-4'] as const).map((preset) => (
+                                        <button
+                                          key={preset}
+                                          type="button"
+                                          onClick={() => updateItem(idx, { tempo: preset })}
+                                          className={`px-2 py-0.5 rounded-md text-[0.6875rem] font-medium border transition-colors ${
+                                            item.tempo === preset
+                                              ? 'bg-[#F97316]/20 text-[#F97316] border-[#F97316]/50'
+                                              : 'bg-[#141418] text-[#9CA3AF] border-[#2C2C35] hover:text-white'
+                                          }`}
+                                        >
+                                          {preset}
+                                        </button>
+                                      ))}
+                                    </div>
+                                  </div>
                                   <input
                                     type="text"
-                                    value={item.targetReps}
-                                    onChange={(e) =>
-                                      updateItem(idx, { targetReps: e.target.value })
-                                    }
-                                    placeholder="8-12"
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Descanso (s)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={15}
-                                    max={600}
-                                    value={item.restSec}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        restSec: Math.max(15, Number(e.target.value) || 60),
-                                      })
-                                    }
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    value={item.tempo ?? ''}
+                                    onChange={(e) => updateItem(idx, { tempo: e.target.value })}
+                                    placeholder="Ex.: 3-0-3 ou 1-0-4"
+                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6] placeholder-[#6B7280]"
                                   />
                                 </div>
                               </div>
                             )}
 
                             {mode === 'time' && (
-                              <div className="grid grid-cols-3 gap-2">
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Séries
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={1}
-                                    max={15}
-                                    value={item.targetSets}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        targetSets: Math.max(1, Number(e.target.value) || 1),
-                                      })
-                                    }
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
-                                  />
+                              <div className="space-y-2">
+                                <div className="grid grid-cols-3 gap-2">
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Séries
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={15}
+                                      value={item.targetSets}
+                                      onChange={(e) =>
+                                        updateItem(idx, {
+                                          targetSets: Math.max(1, Number(e.target.value) || 1),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Duração alvo (s)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={5}
+                                      max={1800}
+                                      value={item.targetDurationSec ?? 30}
+                                      onChange={(e) => {
+                                        const sec = Math.max(5, Number(e.target.value) || 30);
+                                        updateItem(idx, {
+                                          targetDurationSec: sec,
+                                          targetReps: `${sec}s`,
+                                        });
+                                      }}
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
+                                  <div>
+                                    <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
+                                      Descanso (s)
+                                    </label>
+                                    <input
+                                      type="number"
+                                      min={15}
+                                      max={600}
+                                      value={item.restSec}
+                                      onChange={(e) =>
+                                        updateItem(idx, {
+                                          restSec: Math.max(15, Number(e.target.value) || 30),
+                                        })
+                                      }
+                                      className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
+                                    />
+                                  </div>
                                 </div>
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Duração alvo (s)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={5}
-                                    max={1800}
-                                    value={item.targetDurationSec ?? 30}
-                                    onChange={(e) => {
-                                      const sec = Math.max(5, Number(e.target.value) || 30);
-                                      updateItem(idx, {
-                                        targetDurationSec: sec,
-                                        targetReps: `${sec}s`,
-                                      });
-                                    }}
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-[0.75rem] text-[#9CA3AF] mb-0.5">
-                                    Descanso (s)
-                                  </label>
-                                  <input
-                                    type="number"
-                                    min={15}
-                                    max={600}
-                                    value={item.restSec}
-                                    onChange={(e) =>
-                                      updateItem(idx, {
-                                        restSec: Math.max(15, Number(e.target.value) || 30),
-                                      })
-                                    }
-                                    className="w-full px-2.5 py-1.5 rounded-lg bg-[#141418] border border-[#2C2C35] text-xs text-[#F4F4F6]"
-                                  />
+                                <div className="flex items-center gap-1.5 flex-wrap">
+                                  <span className="text-[0.75rem] text-[#9CA3AF]">
+                                    Duração rápida:
+                                  </span>
+                                  {[30, 45, 60].map((sec) => (
+                                    <button
+                                      key={sec}
+                                      type="button"
+                                      onClick={() =>
+                                        updateItem(idx, {
+                                          targetDurationSec: sec,
+                                          targetReps: `${sec}s`,
+                                        })
+                                      }
+                                      className={`px-2 py-0.5 rounded-md text-[0.6875rem] font-medium border transition-colors ${
+                                        (item.targetDurationSec ?? 30) === sec
+                                          ? 'bg-[#38BDF8]/20 text-[#38BDF8] border-[#38BDF8]/50'
+                                          : 'bg-[#141418] text-[#9CA3AF] border-[#2C2C35] hover:text-white'
+                                      }`}
+                                    >
+                                      {sec}s
+                                    </button>
+                                  ))}
                                 </div>
                               </div>
                             )}

@@ -64,6 +64,8 @@ export type ApparatusPreset =
   | 'dip-machine'
   | 'step-box'
   | 'single-calf-step'
+  | 'wall'
+  | 'spanish-strap'
   | 'treadmill'
   | 'stationary-bike';
 
@@ -132,6 +134,7 @@ export interface SideViewSpec {
   grip: GripType;
   gripNote: string;
   wristAngleDeg?: ScalarKeyframe;
+  ankleAngleDeg?: ScalarKeyframe;
   spineArch?: ScalarKeyframe;
   start: SidePose;
   mid?: SidePose;

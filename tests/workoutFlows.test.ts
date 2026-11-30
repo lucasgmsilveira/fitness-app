@@ -410,4 +410,229 @@ describe('Fluxos completos de UI: seções, início com/sem aquecimento, cronôm
       vi.unstubAllGlobals();
     }
   });
+
+  it(
+    'cria rotina com isometria 5x45s e exercício HSR com cadência 3-0-3, executa cronômetro, exibe cadência/histórico e aplica sugestão opcional sem sobrescrever',
+    { timeout: 15000 },
+    async () => {
+      const exercises = await db.exercises.toArray();
+      let routines = await db.routines.toArray();
+      let sessions = await db.workoutSessions.toArray();
+
+      // 1. Renderizar WorkoutsPage e testar modal opcional do Bloco Tendões
+      await act(async () => {
+        root.render(
+          createElement(WorkoutsPage, {
+            routines,
+            exercises,
+            sessions,
+            activeSession: undefined,
+            onOpenActiveSession: vi.fn(),
+          })
+        );
+      });
+      await act(async () => {
+        await new Promise((r) => setTimeout(r, 50));
+      });
+      await flushMicrotasks();
+
+      expect(host.textContent).toContain('Bloco Tendões (opcional)');
+      await act(async () => {
+        findButtonByText(host, 'Revisar sugestão')!.click();
+      });
+      expect(document.body.textContent).toContain('Adicionar às rotinas selecionadas');
+      await act(async () => {
+        findButtonByText(document.body, 'Adicionar às rotinas selecionadas')!.click();
+      });
+      await flushMicrotasks();
+
+      const updatedRoutineA = await db.routines.get('rt-treino-a');
+      expect(
+        updatedRoutineA!.exercises.some((e) => e.exerciseId === 'ex-rotacao-externa-isometrica')
+      ).toBe(true);
+      expect(
+        updatedRoutineA!.exercises.some((e) => e.exerciseId === 'ex-supino-halter')
+      ).toBe(true);
+
+      // 2. Criar rotina personalizada com isometria 5x45s e Cadeira Flexora Sentado HSR (cadência 3-0-3)
+      await act(async () => {
+        findButtonByText(host, 'Nova Rotina')!.click();
+      });
+
+      const routineNameInput = document.body.querySelector(
+        'input[placeholder*="Treino A"]'
+      ) as HTMLInputElement;
+      expect(routineNameInput).not.toBeNull();
+      await act(async () => {
+        setNativeInputValue(routineNameInput, 'Rotina Tendões Teste');
+      });
+
+      const addButtons = [...document.body.querySelectorAll('button')].filter(
+        (b) => b.textContent?.trim() === 'Adicionar'
+      );
+      // Bloco Treino Principal é o índice 1
+      await act(async () => {
+        addButtons[1].click();
+      });
+      await act(async () => {
+        findButtonByText(document.body, 'Agachamento Isométrico na Parede (Wall Sit)')!.click();
+      });
+
+      // Adicionar segundo exercício no Treino Principal
+      const addButtons2 = [...document.body.querySelectorAll('button')].filter(
+        (b) => b.textContent?.trim() === 'Adicionar'
+      );
+      await act(async () => {
+        addButtons2[1].click();
+      });
+      await act(async () => {
+        findButtonByText(document.body, 'Cadeira Flexora Sentado HSR')!.click();
+      });
+
+      await act(async () => {
+        findButtonByText(document.body, 'Salvar Rotina')!.click();
+      });
+      await flushMicrotasks();
+
+      routines = await db.routines.toArray();
+      const customRoutine = routines.find((r) => r.name === 'Rotina Tendões Teste')!;
+      expect(customRoutine).toBeDefined();
+      expect(customRoutine.exercises[0]).toMatchObject({
+        exerciseId: 'ex-wall-sit-isometrico',
+        trackingMode: 'time',
+        targetSets: 5,
+        targetDurationSec: 45,
+      });
+      expect(customRoutine.exercises[1]).toMatchObject({
+        exerciseId: 'ex-flexora-sentado-hsr',
+        trackingMode: 'reps',
+        tempo: '3-0-3',
+      });
+
+      // 3. Iniciar a rotina criada e validar cronômetro de 45s + cadência exibida no treino ativo
+      await act(async () => {
+        root.render(
+          createElement(WorkoutsPage, {
+            routines,
+            exercises,
+            sessions,
+            activeSession: undefined,
+            onOpenActiveSession: vi.fn(),
+          })
+        );
+      });
+
+      const startButtons = [...host.querySelectorAll('button')].filter((b) =>
+        b.textContent?.includes('Iniciar esta Rotina')
+      );
+      await act(async () => {
+        startButtons[startButtons.length - 1].click();
+      });
+      await flushMicrotasks();
+
+      let activeSession = (await db.workoutSessions.toArray()).find(
+        (s) => s.status === 'active'
+      )!;
+      expect(activeSession).toBeDefined();
+
+      vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+      const rerenderActive = async () => {
+        activeSession = (await db.workoutSessions.get(activeSession.id))!;
+        await act(async () => {
+          root.render(
+            createElement(ActiveWorkoutView, {
+              session: activeSession,
+              exercises,
+              completedSessions: [],
+              onMinimize: vi.fn(),
+              onFinished: vi.fn(),
+            })
+          );
+        });
+      };
+
+      await rerenderActive();
+
+      expect(host.textContent).toContain('Alvo: 5 × 45s');
+      expect(host.textContent).toContain('Cad. 3-0-3');
+
+      // Preencher carga opcional de 10kg na 1ª série isométrica e iniciar cronômetro de 45s
+      const weightInputIso = host.querySelector('input[type="number"]') as HTMLInputElement;
+      await act(async () => {
+        setNativeInputValue(weightInputIso, '10');
+      });
+      await rerenderActive();
+
+      await act(async () => {
+        (
+          host.querySelector(
+            'button[aria-label="Iniciar cronômetro da série 1"]'
+          ) as HTMLButtonElement
+        ).click();
+      });
+      expect(host.textContent).toContain('00:45');
+      await act(async () => {
+        vi.advanceTimersByTime(5000);
+      });
+      expect(host.textContent).toContain('00:40');
+
+      await act(async () => {
+        findButtonByText(host, 'Concluir Série')!.click();
+      });
+      await rerenderActive();
+
+      // Expandir Cadeira Flexora Sentado HSR, validar cadência exibida e concluir 40kg x 12
+      await act(async () => {
+        findButtonByText(host, 'Cadeira Flexora Sentado HSR')!.click();
+      });
+      expect(host.textContent).toContain('Cadência 3-0-3');
+      expect(host.textContent).toContain('3s subir · 0s pausa · 3s descer');
+
+      const hsrInputs = host.querySelectorAll('input[type="number"]');
+      await act(async () => {
+        setNativeInputValue(hsrInputs[0] as HTMLInputElement, '40');
+      });
+      await rerenderActive();
+      await act(async () => {
+        setNativeInputValue(host.querySelectorAll('input[type="number"]')[1] as HTMLInputElement, '12');
+      });
+      await rerenderActive();
+
+      const checkButtons = host.querySelectorAll('button[aria-label="Concluir série"]');
+      await act(async () => {
+        (checkButtons[0] as HTMLButtonElement).click();
+      });
+      await rerenderActive();
+
+      // Volume conta apenas o exercício dinâmico (40*12 = 480kg), ignorando isometria
+      expect(activeSession.totalVolumeKg).toBe(480);
+      expect(activeSession.totalReps).toBe(12);
+      expect(activeSession.totalSets).toBe(2);
+
+      // Finalizar e verificar histórico
+      await act(async () => {
+        findButtonByText(host, 'Finalizar')!.click();
+      });
+      expect(document.body.textContent).toContain('Tempo sob tensão (Principal)');
+      await act(async () => {
+        findButtonByText(document.body, 'Concluir Treino')!.click();
+      });
+      await flushMicrotasks();
+
+      const completedSessions = (await db.workoutSessions.toArray()).filter(
+        (s) => s.status === 'completed'
+      );
+      await act(async () => {
+        root.render(createElement(WorkoutHistoryList, { sessions: completedSessions }));
+      });
+      await act(async () => {
+        findButtonByText(host, 'Rotina Tendões Teste')!.click();
+      });
+
+      expect(host.textContent).toContain('Tempo sob tensão (Principal):');
+      expect(host.textContent).toContain('10kg · 00:05');
+      expect(host.textContent).toContain('Cad. 3-0-3');
+      expect(host.textContent).toContain('40kg×12');
+    }
+  );
 });

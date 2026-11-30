@@ -1,17 +1,21 @@
 import { useState } from 'react';
-import { BookmarkPlus, CheckCircle2, Dumbbell, Flame, Layers, Trash2 } from 'lucide-react';
+import { BookmarkPlus, CheckCircle2, Dumbbell, Flame, Layers, Timer, Trash2 } from 'lucide-react';
 import {
+  TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
   type WorkoutSession,
 } from '../../db/types';
 import {
+  computeMainTimeSummary,
   computeSectionSummary,
   computeSessionTotals,
   formatSetSummary,
+  formatTimeUnderTension,
   getExerciseSection,
   getTrackingMode,
   isMainSection,
+  TENDON_PROTOCOL_BADGE_TONES,
 } from '../../utils/workoutStats';
 import { formatDuration } from '../../utils/date';
 import { Modal } from '../../components/ui/Modal';
@@ -42,6 +46,7 @@ export function WorkoutOverviewModal({
   const [routineSavedMsg, setRoutineSavedMsg] = useState(false);
 
   const totals = computeSessionTotals(session.exercises);
+  const timeSummary = computeMainTimeSummary(session.exercises);
   const sectionSummary = computeSectionSummary(session.exercises);
   const hasNonMain = session.exercises.some((ex) => !isMainSection(ex));
 
@@ -133,6 +138,27 @@ export function WorkoutOverviewModal({
               </p>
             </div>
           </div>
+
+          {timeSummary.hasTimeSets && (
+            <div className="mt-2 rounded-xl bg-[#1E1E24] border border-sky-500/25 px-3 py-2 flex items-center gap-2 text-xs text-[#D1D5DB]">
+              <Timer className="w-3.5 h-3.5 text-[#38BDF8] shrink-0" />
+              <span className="tabular-nums">
+                Tempo sob tensão (Principal):{' '}
+                <strong className="text-[#F4F4F6]">
+                  {formatTimeUnderTension(timeSummary.totalTimeUnderTensionSec)}
+                </strong>
+                {timeSummary.maxHoldWeightKg !== null && (
+                  <>
+                    {' '}
+                    · Carga máx:{' '}
+                    <strong className="text-[#F4F4F6]">
+                      {timeSummary.maxHoldWeightKg}kg
+                    </strong>
+                  </>
+                )}
+              </span>
+            </div>
+          )}
 
           {(hasNonMain || sectionSummary.hasWarmup || sectionSummary.hasCooldown) && (
             <div className="mt-2 space-y-1.5">
@@ -253,6 +279,19 @@ export function WorkoutOverviewModal({
                           className="text-[0.6875rem] px-1.5 py-0"
                         >
                           {WORKOUT_SECTION_LABELS[section]}
+                        </Badge>
+                      )}
+                      {ex.tendonProtocol && (
+                        <Badge
+                          tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}
+                          className="text-[0.6875rem] px-1.5 py-0"
+                        >
+                          {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                        </Badge>
+                      )}
+                      {ex.tempo && (
+                        <Badge tone="neutral" className="text-[0.6875rem] px-1.5 py-0">
+                          Cad. {ex.tempo}
                         </Badge>
                       )}
                     </div>

@@ -407,11 +407,15 @@ function CalfFoot({ ankle, toeX, front = false }: { ankle: Point2D; toeX: number
   return <path d={outline} fill="#74839A" stroke="#BCC7D6" strokeWidth="1" />;
 }
 
-function ProfileFoot({ ankle, knee, facing, apparatus, far }: {
-  ankle: Point2D; knee: Point2D; facing: number; apparatus: ApparatusPreset; far?: boolean;
+function ProfileFoot({ ankle, knee, facing, apparatus, far, ankleAngleDeg }: {
+  ankle: Point2D; knee: Point2D; facing: number; apparatus: ApparatusPreset; far?: boolean; ankleAngleDeg?: number;
 }) {
   const followsShin = ['seated-leg-curl', 'leg-extension', 'lying-leg-curl'].includes(apparatus);
-  const angle = apparatus === 'leg-press-45' ? -131 : followsShin ? Math.atan2(ankle.y - knee.y, (ankle.x - knee.x) * facing) * 180 / Math.PI - 90 : 0;
+  const angle = apparatus === 'leg-press-45'
+    ? -131
+    : followsShin
+      ? Math.atan2(ankle.y - knee.y, (ankle.x - knee.x) * facing) * 180 / Math.PI - 90
+      : ankleAngleDeg ?? 0;
   const direction = far && apparatus === 'bulgarian-bench' ? -1 : facing;
   return (
     <g transform={`translate(${ankle.x} ${ankle.y}) scale(${direction} 1) rotate(${angle})`}>
@@ -421,11 +425,16 @@ function ProfileFoot({ ankle, knee, facing, apparatus, far }: {
   );
 }
 
-function FrontFoot({ ankle, sole = false }: { ankle: Point2D; sole?: boolean }) {
+function FrontFoot({ ankle, sole = false, dorsiflex = 0 }: { ankle: Point2D; sole?: boolean; dorsiflex?: number }) {
+  const d = Math.max(0, Math.min(1, dorsiflex));
+  const pathD = sole
+    ? 'M-4.5 1 Q-6 -10 0 -11 Q6 -11 5 -2 L4 3 Q0 6 -4 3Z'
+    : d > 0
+      ? `M-4 ${(-3 - 3 * d).toFixed(1)} Q0 ${(-6 - 5.5 * d).toFixed(1)} 4 ${(-3 - 3 * d).toFixed(1)} L5.5 ${(0.5 - 2 * d).toFixed(1)} Q5 3 0 3 Q-6 3 -5 ${(0.5 - 2 * d).toFixed(1)}Z`
+      : 'M-4 -3 Q0 -6 4 -3 L5.5 .5 Q5 3 0 3 Q-6 3 -5 .5Z';
   return (
     <g data-part="foot" transform={`translate(${ankle.x} ${ankle.y})`}>
-      <path d={sole ? 'M-4.5 1 Q-6 -10 0 -11 Q6 -11 5 -2 L4 3 Q0 6 -4 3Z' :
-        'M-4 -3 Q0 -6 4 -3 L5.5 .5 Q5 3 0 3 Q-6 3 -5 .5Z'}
+      <path d={pathD}
         fill="#78879E" stroke="#C8D3E1" strokeWidth="1" />
       <path d="M-3.5 1.2 Q0 2.4 3.5 1.2" stroke="#404B60" strokeWidth="1" fill="none" />
     </g>
@@ -1190,6 +1199,52 @@ function renderSideApparatus(
         </g>
       );
     }
+    case 'wall': {
+      const wx = cfg.benchX ?? 118;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={wx} y="20" width="10" height="170" rx="2" fill="#1B1F2A" />
+          {[32, 52, 72, 92, 112, 132, 152, 172].map((hy) => (
+            <line
+              key={hy}
+              x1={wx + 2}
+              y1={hy}
+              x2={wx + 8}
+              y2={hy - 6}
+              stroke="#2D3548"
+              strokeWidth="1.1"
+            />
+          ))}
+        </g>
+      );
+    }
+    case 'spanish-strap': {
+      const ax = cfg.anchorX ?? 220;
+      const strapY = pose.nearKnee.y + 1;
+      const kneeBackX = pose.nearKnee.x - 5;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={ax} y="100" width="12" height="90" rx="4" fill="#1B1F2A" />
+          <rect x={ax - 3} y={strapY - 5} width="18" height="10" rx="3" fill="#2A3244" />
+          <line
+            x1={kneeBackX}
+            y1={strapY}
+            x2={ax}
+            y2={strapY}
+            stroke="#94A3B8"
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+          <path
+            d={`M ${kneeBackX + 2} ${strapY - 5} Q ${kneeBackX - 4} ${strapY} ${kneeBackX + 2} ${strapY + 5}`}
+            fill="none"
+            stroke="#CBD5E1"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+        </g>
+      );
+    }
     case 'treadmill': {
       return (
         <g stroke="#394052" strokeWidth="1.4">
@@ -1781,6 +1836,36 @@ function renderFrontApparatus(
         </g>
       );
     }
+    case 'wall': {
+      const wx = cfg.benchX ?? 68;
+      const ww = cfg.boxWidth ?? 184;
+      return (
+        <g stroke="#2C3344" strokeWidth="1.2">
+          <rect x={wx} y="24" width={ww} height="166" rx="3" fill="#141821" />
+          <line x1={wx} y1="183" x2={wx + ww} y2="183" stroke="#283042" strokeWidth="1.4" />
+        </g>
+      );
+    }
+    case 'spanish-strap': {
+      const strapY = (pose.leftKnee.y + pose.rightKnee.y) / 2 + 1;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x="90" y="102" width="10" height="88" rx="3.5" fill="#1B1F2A" />
+          <rect x="220" y="102" width="10" height="88" rx="3.5" fill="#1B1F2A" />
+          <line
+            x1="100"
+            y1={strapY}
+            x2="220"
+            y2={strapY}
+            stroke="#94A3B8"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+          />
+          <rect x={pose.leftKnee.x - 8} y={strapY - 4} width="16" height="8" rx="3" fill="#475569" stroke="#CBD5E1" strokeWidth="1" />
+          <rect x={pose.rightKnee.x - 8} y={strapY - 4} width="16" height="8" rx="3" fill="#475569" stroke="#CBD5E1" strokeWidth="1" />
+        </g>
+      );
+    }
     case 'treadmill': {
       return (
         <g stroke="#394052" strokeWidth="1.4">
@@ -2050,6 +2135,10 @@ export function ExerciseExecutionScene({
   const wristRad = spec.side.wristAngleDeg
     ? (interpolateScalar(spec.side.wristAngleDeg, progress) * Math.PI) / 180
     : 0;
+  const ankleDeg = spec.side.ankleAngleDeg
+    ? interpolateScalar(spec.side.ankleAngleDeg, progress)
+    : undefined;
+  const dorsiflexNorm = ankleDeg !== undefined ? Math.max(0, Math.min(1, -ankleDeg / 28)) : 0;
   const archOffset = spec.side.spineArch ? interpolateScalar(spec.side.spineArch, progress) : 0;
 
   function drawHand(role: 'near' | 'far' | 'left' | 'right', elbow: Point2D, hand: Point2D) {
@@ -2210,7 +2299,7 @@ export function ExerciseExecutionScene({
           <Limb a={pose.hip} b={pose.farKnee} width={11} fill="#252836" stroke="#181A22" />
           <Limb a={pose.farKnee} b={pose.farFoot} width={8.5} fill="#252836" stroke="#181A22" />
           {isDualCalf ? <CalfFoot ankle={pose.farFoot} toeX={viewSpec.start.farFoot.x + 14} /> :
-            <ProfileFoot ankle={pose.farFoot} knee={pose.farKnee} facing={faceDir} apparatus={viewSpec.apparatus} far />}
+            <ProfileFoot ankle={pose.farFoot} knee={pose.farKnee} facing={faceDir} apparatus={viewSpec.apparatus} far ankleAngleDeg={ankleDeg} />}
           <Limb a={pose.shoulder} b={pose.farElbow} width={8.5} fill="#252836" stroke="#181A22" />
           <Limb a={pose.farElbow} b={pose.farHand} width={7} fill="#252836" stroke="#181A22" />
           {drawHand('far', pose.farElbow, pose.farHand)}
@@ -2242,7 +2331,7 @@ export function ExerciseExecutionScene({
             highlight={activeSet.has('calves')}
             highlightOpacity={highlightOpacity}
           />
-          {(isDualCalf || isSingleCalf) ? <CalfFoot ankle={pose.nearFoot} toeX={viewSpec.start.nearFoot.x + 14} /> : <ProfileFoot ankle={pose.nearFoot} knee={pose.nearKnee} facing={faceDir} apparatus={viewSpec.apparatus} />}
+          {(isDualCalf || isSingleCalf) ? <CalfFoot ankle={pose.nearFoot} toeX={viewSpec.start.nearFoot.x + 14} /> : <ProfileFoot ankle={pose.nearFoot} knee={pose.nearKnee} facing={faceDir} apparatus={viewSpec.apparatus} ankleAngleDeg={ankleDeg} />}
 
           {/* Tronco anatômico lateral */}
           <SideTorso
@@ -2520,7 +2609,7 @@ export function ExerciseExecutionScene({
       return <CalfFoot key={side} ankle={ankle} toeX={ankle.x + (side === 'left' ? -3 : 3)} front />;
     }
     const sole = legMachine && ankle.y - pose[`${side}Knee`].y < 22;
-    return <FrontFoot key={side} ankle={ankle} sole={sole} />;
+    return <FrontFoot key={side} ankle={ankle} sole={sole} dorsiflex={dorsiflexNorm} />;
   });
   const frontLegs = (
     <g>

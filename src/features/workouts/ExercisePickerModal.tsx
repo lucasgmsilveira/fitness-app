@@ -3,6 +3,7 @@ import { Eye, Plus, Search } from 'lucide-react';
 import { db } from '../../db/database';
 import {
   MUSCLE_GROUPS,
+  TENDON_PROTOCOL_SHORT_LABELS,
   TRACKING_MODES,
   TRACKING_MODE_LABELS,
   WORKOUT_SECTIONS,
@@ -11,6 +12,12 @@ import {
   type TrackingMode,
   type WorkoutSection,
 } from '../../db/types';
+import {
+  matchesTendonProtocolFilter,
+  TENDON_PROTOCOL_BADGE_TONES,
+  TENDON_PROTOCOL_FILTERS,
+  type TendonProtocolFilter,
+} from '../../utils/workoutStats';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
 import { ExerciseVisualGuideModal } from '../../components/exercises/ExerciseVisualGuideModal';
@@ -45,6 +52,7 @@ export function ExercisePickerModal({
 }: ExercisePickerModalProps) {
   const [query, setQuery] = useState('');
   const [groupFilter, setGroupFilter] = useState<MuscleGroup | 'Todos'>(defaultGroupFilter);
+  const [protocolFilter, setProtocolFilter] = useState<TendonProtocolFilter>('all');
   const [showCreate, setShowCreate] = useState(false);
   const [guideExercise, setGuideExercise] = useState<Exercise | null>(null);
 
@@ -57,6 +65,7 @@ export function ExercisePickerModal({
   useEffect(() => {
     if (!open) return;
     setQuery('');
+    setProtocolFilter('all');
     setShowCreate(false);
   }, [open]);
 
@@ -69,13 +78,14 @@ export function ExercisePickerModal({
     const q = query.trim().toLowerCase();
     return exercises
       .filter((ex) => (groupFilter === 'Todos' ? true : ex.muscleGroup === groupFilter))
+      .filter((ex) => matchesTendonProtocolFilter(ex, protocolFilter))
       .filter((ex) =>
         q
           ? ex.name.toLowerCase().includes(q) || ex.equipment.toLowerCase().includes(q)
           : true
       )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [exercises, query, groupFilter]);
+  }, [exercises, query, groupFilter, protocolFilter]);
 
   async function handleCreateAndSelect(e: React.FormEvent) {
     e.preventDefault();
@@ -163,6 +173,23 @@ export function ExercisePickerModal({
             ))}
           </div>
 
+          <div className="flex gap-1.5 overflow-x-auto pb-1">
+            {TENDON_PROTOCOL_FILTERS.map((flt) => (
+              <button
+                key={flt.id}
+                type="button"
+                onClick={() => setProtocolFilter(flt.id)}
+                className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+                  protocolFilter === flt.id
+                    ? 'bg-[#38BDF8] text-black border-[#38BDF8]'
+                    : 'bg-[#1E1E24] text-[#9CA3AF] border-[#2C2C35] hover:text-[#F4F4F6]'
+                }`}
+              >
+                {flt.label}
+              </button>
+            ))}
+          </div>
+
           <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
             {filtered.map((ex) => (
               <div
@@ -178,7 +205,7 @@ export function ExercisePickerModal({
                   className="flex-1 min-w-0 text-left px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <p className="text-sm font-medium text-[#F4F4F6] truncate">{ex.name}</p>
                       {ex.trackingMode && ex.trackingMode !== 'reps' && (
                         <Badge
@@ -188,9 +215,26 @@ export function ExercisePickerModal({
                           {ex.trackingMode === 'time' ? 'Tempo' : 'Cardio'}
                         </Badge>
                       )}
+                      {ex.tendonProtocol && (
+                        <Badge
+                          tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}
+                          className="text-[0.6875rem] px-1.5 py-0 shrink-0"
+                        >
+                          {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                        </Badge>
+                      )}
+                      {ex.defaultTempo && (
+                        <Badge
+                          tone="neutral"
+                          className="text-[0.6875rem] px-1.5 py-0 shrink-0"
+                        >
+                          Cad. {ex.defaultTempo}
+                        </Badge>
+                      )}
                     </div>
                     <p className="text-[0.8125rem] text-[#9CA3AF]">
                       {ex.muscleGroup} · {ex.equipment} · {ex.defaultRestSec}s
+                      {ex.defaultDurationSec ? ` · Alvo ${ex.defaultDurationSec}s` : ''}
                     </p>
                   </div>
                   <Plus className="w-4 h-4 text-[#84CC16] shrink-0" />

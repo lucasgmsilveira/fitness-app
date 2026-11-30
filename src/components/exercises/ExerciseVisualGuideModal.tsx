@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Info, Wind } from 'lucide-react';
-import type { Exercise } from '../../db/types';
+import { TENDON_PROTOCOL_LABELS, type Exercise } from '../../db/types';
+import { TENDON_PROTOCOL_BADGE_TONES } from '../../utils/workoutStats';
 import { EXERCISE_ANIMATIONS } from '../../data/exerciseAnimations';
 import { getExerciseGuide } from '../../data/exerciseGuides';
 import { MUSCLE_DEFINITIONS, type MuscleId } from '../../data/muscleAnatomy';
@@ -51,6 +52,22 @@ export function ExerciseVisualGuideModal({
       subtitle={`${exercise.muscleGroup} · ${exercise.equipment} · Descanso padrão ${exercise.defaultRestSec}s`}
       maxWidthClass="sm:max-w-xl"
     >
+      {(exercise.tendonProtocol || exercise.defaultTempo || exercise.defaultDurationSec) && (
+        <div className="flex flex-wrap items-center gap-1.5 -mt-1">
+          {exercise.tendonProtocol && (
+            <Badge tone={TENDON_PROTOCOL_BADGE_TONES[exercise.tendonProtocol]}>
+              Protocolo: {TENDON_PROTOCOL_LABELS[exercise.tendonProtocol]}
+            </Badge>
+          )}
+          {exercise.defaultTempo && (
+            <Badge tone="neutral">Cadência padrão: {exercise.defaultTempo}</Badge>
+          )}
+          {exercise.defaultDurationSec && (
+            <Badge tone="blue">Sustentação padrão: {exercise.defaultDurationSec}s</Badge>
+          )}
+        </div>
+      )}
+
       {/* Seletor de Abas */}
       <div className="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[#101014] border border-[#25252C]">
         <button

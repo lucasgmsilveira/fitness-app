@@ -3,6 +3,7 @@ import Dexie, { type Table } from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymLogDB } from '../src/db/database';
 import {
+  appendTendonSuggestionsToRoutine,
   applyStarterRoutinesABCD,
   CURRENT_SEED_VERSION,
   ensureInitialSeed,
@@ -11,6 +12,8 @@ import {
   SEED_TIMESTAMP_V1,
   SEED_TIMESTAMP_V4,
   SEED_TIMESTAMP_V7,
+  SEED_TIMESTAMP_V8,
+  TENDON_BLOCK_SUGGESTIONS,
 } from '../src/db/seed';
 import {
   CURRENT_BACKUP_SCHEMA_VERSION,
@@ -713,5 +716,107 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     expect(customRoutine?.name).toBe('Treino A Personalizado');
     expect(customRoutine?.exercises).toHaveLength(1);
     expect(customRoutine?.exercises[0].notes).toBe('Minha nota na ficha');
+  });
+
+  it('atualiza seed v7 para v8 adicionando 12 exercícios de tendões sem sobrescrever rotinas nem notas', async () => {
+    await ensureInitialSeed(testDb);
+    const v8Ids = INITIAL_EXERCISES.filter((e) => e.createdAt === SEED_TIMESTAMP_V8).map((e) => e.id);
+    expect(v8Ids).toHaveLength(12);
+
+    await testDb.exercises.bulkDelete(v8Ids);
+    await testDb.exercises.update('ex-supino-halter', { notes: 'Ajuste pessoal v7' });
+    await testDb.routines.update('rt-treino-b', {
+      name: 'Treino B Editado pelo Usuário',
+      updatedAt: '2026-11-30T10:00:00.000Z',
+    });
+    await testDb.appMeta.put({ key: 'seedVersion', value: '7' });
+
+    await ensureInitialSeed(testDb);
+
+    expect(await testDb.exercises.count()).toBe(INITIAL_EXERCISES.length);
+    expect(await testDb.exercises.get('ex-wall-sit-isometrico')).toMatchObject({
+      tendonProtocol: 'isometric',
+      trackingMode: 'time',
+      defaultDurationSec: 45,
+    });
+    expect(await testDb.exercises.get('ex-panturrilha-excentrica-step')).toMatchObject({
+      tendonProtocol: 'eccentric',
+      defaultTempo: '1-0-4',
+    });
+    expect(await testDb.exercises.get('ex-flexora-sentado-hsr')).toMatchObject({
+      tendonProtocol: 'hsr',
+      defaultTempo: '3-0-3',
+    });
+    expect((await testDb.exercises.get('ex-supino-halter'))?.notes).toBe('Ajuste pessoal v7');
+    expect((await testDb.routines.get('rt-treino-b'))?.name).toBe('Treino B Editado pelo Usuário');
+    expect((await testDb.appMeta.get('seedVersion'))?.value).toBe(CURRENT_SEED_VERSION);
+  });
+
+  it('anexa sugestões de tendões sem duplicar nem sobrescrever e preserva protocolo/cadência no backup', async () => {
+    await ensureInitialSeed(testDb);
+    const routineB = (await testDb.routines.get('rt-treino-b'))!;
+    const initialCount = routineB.exercises.length;
+
+    const firstAppend = appendTendonSuggestionsToRoutine(
+      routineB,
+      TENDON_BLOCK_SUGGESTIONS.B.exercises
+    );
+    expect(firstAppend.addedCount).toBe(3);
+    expect(firstAppend.routine.exercises).toHaveLength(initialCount + 3);
+    const lastIndex = firstAppend.routine.exercises.length - 1;
+    expect(firstAppend.routine.exercises[lastIndex].section).toBe('cooldown');
+
+    const secondAppend = appendTendonSuggestionsToRoutine(
+      firstAppend.routine,
+      TENDON_BLOCK_SUGGESTIONS.B.exercises
+    );
+    expect(secondAppend.addedCount).toBe(0);
+
+    await testDb.routines.put(firstAppend.routine);
+    await testDb.workoutSessions.put({
+      id: 'ws-tendon-backup',
+      routineId: 'rt-treino-b',
+      routineName: routineB.name,
+      status: 'completed',
+      date: '2026-11-30',
+      startedAt: '2026-11-30T12:00:00.000Z',
+      durationSec: 1800,
+      totalVolumeKg: 300,
+      totalReps: 12,
+      totalSets: 2,
+      lumbarScore: 0,
+      exercises: [
+        {
+          id: 'we-hsr',
+          exerciseId: 'ex-flexora-sentado-hsr',
+          exerciseName: 'Cadeira Flexora Sentado HSR',
+          equipment: 'Máquina',
+          section: 'main',
+          trackingMode: 'reps',
+          tendonProtocol: 'hsr',
+          tempo: '3-0-3',
+          sets: [{ id: 's1', weightKg: 25, reps: 12, intensity: 'M', rir: 2, completed: true }],
+        },
+      ],
+    });
+
+    const exported = await exportBackup(testDb);
+    const parsed = parseAndValidateBackup(JSON.stringify(exported));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    await testDb.routines.clear();
+    await testDb.workoutSessions.clear();
+    await restoreBackup(testDb, parsed.payload);
+
+    const restoredEx = await testDb.exercises.get('ex-panturrilha-sentado-hsr');
+    expect(restoredEx?.tendonProtocol).toBe('hsr');
+    expect(restoredEx?.defaultTempo).toBe('3-0-3');
+
+    const restoredWs = await testDb.workoutSessions.get('ws-tendon-backup');
+    expect(restoredWs?.exercises[0]).toMatchObject({
+      tendonProtocol: 'hsr',
+      tempo: '3-0-3',
+    });
   });
 });

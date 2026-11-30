@@ -143,6 +143,18 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
     expect(EXERCISE_GUIDES['ex-alongamento-peitoral']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-alongamento-posteriores-deitado']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-alongamento-gluteo-deitado']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-wall-sit-isometrico']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-agach-espanhol-isometrico']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-extensora-isometrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-panturrilha-excentrica-step']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-panturrilha-sentado-hsr']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-ponte-isquiotibiais-isometrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-flexora-sentado-hsr']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-copenhagen-adaptada']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-rotacao-externa-isometrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-extensao-punho-excentrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-flexao-punho-excentrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-tibial-anterior-parede']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-remada-convergente-unilateral']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-triceps-testa-halter']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-cadeira-adutora']).toBeDefined();
@@ -159,6 +171,18 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
     expect(EXERCISE_ANIMATIONS['ex-alongamento-peitoral']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-alongamento-posteriores-deitado']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-alongamento-gluteo-deitado']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-wall-sit-isometrico']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-agach-espanhol-isometrico']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-extensora-isometrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-panturrilha-excentrica-step']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-panturrilha-sentado-hsr']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-ponte-isquiotibiais-isometrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-flexora-sentado-hsr']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-copenhagen-adaptada']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-rotacao-externa-isometrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-extensao-punho-excentrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-flexao-punho-excentrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-tibial-anterior-parede']).toBeDefined();
 
     const svgMappedMuscles = new Set([
       ...FRONT_MUSCLE_PATHS.map((g) => g.id),
@@ -384,6 +408,7 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
       'src/data/animations/shouldersCoreMobilityExtra.ts',
       'src/data/animations/legsExtra.ts',
       'src/data/animations/warmupCooldown.ts',
+      'src/data/animations/tendons.ts',
       'src/components/exercises/MuscleAnatomyDiagram.tsx',
       'src/components/exercises/ExerciseExecutionScene.tsx',
       'src/components/exercises/ExerciseVisualGuideModal.tsx',

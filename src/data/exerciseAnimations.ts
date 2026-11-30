@@ -7,6 +7,7 @@ import { CHEST_BACK_EXTRA_ANIMATIONS } from './animations/chestBackExtra';
 import { SHOULDERS_CORE_MOBILITY_EXTRA_ANIMATIONS } from './animations/shouldersCoreMobilityExtra';
 import { LEGS_EXTRA_ANIMATIONS } from './animations/legsExtra';
 import { WARMUP_COOLDOWN_ANIMATIONS } from './animations/warmupCooldown';
+import { TENDON_ANIMATIONS } from './animations/tendons';
 
 export * from './animations/types';
 
@@ -20,4 +21,5 @@ export const EXERCISE_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
   ...SHOULDERS_CORE_MOBILITY_EXTRA_ANIMATIONS,
   ...LEGS_EXTRA_ANIMATIONS,
   ...WARMUP_COOLDOWN_ANIMATIONS,
+  ...TENDON_ANIMATIONS,
 };

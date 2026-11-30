@@ -1,16 +1,50 @@
-import type {
-  TrackingMode,
-  WorkoutExerciseLog,
-  WorkoutSection,
-  WorkoutSession,
-  WorkoutSet,
+import {
+  TENDON_PROTOCOL_SHORT_LABELS,
+  type TendonProtocol,
+  type TrackingMode,
+  type WorkoutExerciseLog,
+  type WorkoutSection,
+  type WorkoutSession,
+  type WorkoutSet,
 } from '../db/types';
 import { formatDuration, getLocalDateString, parseLocalDate, shiftDateString } from './date';
+
+export const TENDON_PROTOCOL_BADGE_TONES: Record<TendonProtocol, 'blue' | 'orange' | 'yellow'> = {
+  isometric: 'blue',
+  eccentric: 'orange',
+  hsr: 'yellow',
+};
+
+export type TendonProtocolFilter = 'all' | 'tendons' | TendonProtocol;
+
+export const TENDON_PROTOCOL_FILTERS: { id: TendonProtocolFilter; label: string }[] = [
+  { id: 'all', label: 'Todos' },
+  { id: 'tendons', label: 'Tendões' },
+  { id: 'isometric', label: TENDON_PROTOCOL_SHORT_LABELS.isometric },
+  { id: 'eccentric', label: TENDON_PROTOCOL_SHORT_LABELS.eccentric },
+  { id: 'hsr', label: TENDON_PROTOCOL_SHORT_LABELS.hsr },
+];
+
+export function matchesTendonProtocolFilter(
+  ex: { tendonProtocol?: TendonProtocol },
+  filter: TendonProtocolFilter
+): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'tendons') return Boolean(ex.tendonProtocol);
+  return ex.tendonProtocol === filter;
+}
 
 export interface SessionTotals {
   totalVolumeKg: number;
   totalReps: number;
   totalSets: number;
+}
+
+export interface SessionTimeSummary {
+  timeCompletedSets: number;
+  totalTimeUnderTensionSec: number;
+  maxHoldWeightKg: number | null;
+  hasTimeSets: boolean;
 }
 
 export interface SectionSummary {
@@ -35,6 +69,14 @@ export interface ExerciseProgressPoint {
   maxWeightKg: number;
   volumeKg: number;
   bestReps: number;
+}
+
+export interface TimeProgressionPoint {
+  date: string;
+  totalDurationSec: number;
+  maxDurationSec: number;
+  maxWeightKg: number;
+  completedSets: number;
 }
 
 export interface WeeklyFrequencyPoint {
@@ -79,6 +121,54 @@ export function formatSetSummary(set: WorkoutSet, mode: TrackingMode = 'reps'): 
   return `${w}×${r}`;
 }
 
+export function formatTempoBreakdown(tempo?: string): string | null {
+  const clean = tempo?.trim();
+  if (!clean) return null;
+  const match = /^(\d+)-(\d+)-(\d+)$/.exec(clean);
+  if (match) {
+    const [, c, p, e] = match;
+    return `${c}s subir · ${p}s pausa · ${e}s descer`;
+  }
+  return clean;
+}
+
+export function formatTimeUnderTension(totalSeconds: number): string {
+  const safe = Math.max(0, Math.floor(totalSeconds));
+  const mins = Math.floor(safe / 60);
+  const secs = safe % 60;
+  if (mins > 0 && secs > 0) return `${mins}m ${secs}s`;
+  if (mins > 0) return `${mins}m`;
+  return `${secs}s`;
+}
+
+export function computeMainTimeSummary(exercises: WorkoutExerciseLog[]): SessionTimeSummary {
+  let timeCompletedSets = 0;
+  let totalTimeUnderTensionSec = 0;
+  let maxHoldWeightKg: number | null = null;
+
+  for (const ex of exercises) {
+    if (!isMainSection(ex) || getTrackingMode(ex) !== 'time') continue;
+
+    for (const set of ex.sets) {
+      if (!set.completed) continue;
+      timeCompletedSets += 1;
+      const duration = set.durationSec && set.durationSec > 0 ? set.durationSec : 0;
+      totalTimeUnderTensionSec += duration;
+      if (set.weightKg != null && set.weightKg > 0) {
+        maxHoldWeightKg =
+          maxHoldWeightKg === null ? set.weightKg : Math.max(maxHoldWeightKg, set.weightKg);
+      }
+    }
+  }
+
+  return {
+    timeCompletedSets,
+    totalTimeUnderTensionSec,
+    maxHoldWeightKg,
+    hasTimeSets: timeCompletedSets > 0,
+  };
+}
+
 export function computeSectionSummary(exercises: WorkoutExerciseLog[]): SectionSummary {
   let warmupCompletedSets = 0;
   let cooldownCompletedSets = 0;
@@ -119,14 +209,17 @@ export function computeSessionTotals(exercises: WorkoutExerciseLog[]): SessionTo
 
   for (const ex of exercises) {
     if (!isMainSection(ex)) continue;
+    const mode = getTrackingMode(ex);
 
     for (const set of ex.sets) {
       if (!set.completed) continue;
       totalSets += 1;
-      const reps = set.reps && set.reps > 0 ? set.reps : 0;
-      const weight = set.weightKg && set.weightKg > 0 ? set.weightKg : 0;
-      totalReps += reps;
-      totalVolumeKg += weight * reps;
+      if (mode === 'reps') {
+        const reps = set.reps && set.reps > 0 ? set.reps : 0;
+        const weight = set.weightKg && set.weightKg > 0 ? set.weightKg : 0;
+        totalReps += reps;
+        totalVolumeKg += weight * reps;
+      }
     }
   }
 
@@ -146,7 +239,7 @@ export function computeRecentPRs(sessions: WorkoutSession[], limit = 4): RecentP
 
   for (const session of completed) {
     for (const ex of session.exercises) {
-      if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
+      if (!isMainSection(ex) || getTrackingMode(ex) !== 'reps') continue;
 
       for (const set of ex.sets) {
         if (!set.completed || !set.weightKg || set.weightKg <= 0) continue;
@@ -187,7 +280,7 @@ export function getExerciseProgressSeries(
   for (const session of completed) {
     for (const ex of session.exercises) {
       if (ex.exerciseId !== exerciseId) continue;
-      if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
+      if (!isMainSection(ex) || getTrackingMode(ex) !== 'reps') continue;
 
       let sessionMax = 0;
       let sessionVol = 0;
@@ -224,6 +317,66 @@ export function getExerciseProgressSeries(
           maxWeightKg: Math.max(prev.maxWeightKg, sessionMax),
           volumeKg: Math.round((prev.volumeKg + sessionVol) * 10) / 10,
           bestReps: sessionMax >= prev.maxWeightKg ? sessionBestReps : prev.bestReps,
+        });
+      }
+    }
+  }
+
+  return Array.from(byDate.values()).sort((a, b) => a.date.localeCompare(b.date));
+}
+
+export function getTimeExerciseProgressSeries(
+  sessions: WorkoutSession[],
+  exerciseId: string
+): TimeProgressionPoint[] {
+  const completed = sessions
+    .filter((s) => s.status === 'completed')
+    .sort((a, b) => a.date.localeCompare(b.date) || a.startedAt.localeCompare(b.startedAt));
+
+  const byDate = new Map<string, TimeProgressionPoint>();
+
+  for (const session of completed) {
+    for (const ex of session.exercises) {
+      if (ex.exerciseId !== exerciseId) continue;
+      if (!isMainSection(ex) || getTrackingMode(ex) !== 'time') continue;
+
+      let sessionTotalDuration = 0;
+      let sessionMaxDuration = 0;
+      let sessionMaxWeight = 0;
+      let sessionCompletedSets = 0;
+
+      for (const set of ex.sets) {
+        if (!set.completed) continue;
+        sessionCompletedSets += 1;
+        const dur = set.durationSec && set.durationSec > 0 ? set.durationSec : 0;
+        const w = set.weightKg && set.weightKg > 0 ? set.weightKg : 0;
+        sessionTotalDuration += dur;
+        if (dur > sessionMaxDuration) {
+          sessionMaxDuration = dur;
+        }
+        if (w > sessionMaxWeight) {
+          sessionMaxWeight = w;
+        }
+      }
+
+      if (sessionCompletedSets === 0) continue;
+
+      const prev = byDate.get(session.date);
+      if (!prev) {
+        byDate.set(session.date, {
+          date: session.date,
+          totalDurationSec: sessionTotalDuration,
+          maxDurationSec: sessionMaxDuration,
+          maxWeightKg: sessionMaxWeight,
+          completedSets: sessionCompletedSets,
+        });
+      } else {
+        byDate.set(session.date, {
+          date: session.date,
+          totalDurationSec: prev.totalDurationSec + sessionTotalDuration,
+          maxDurationSec: Math.max(prev.maxDurationSec, sessionMaxDuration),
+          maxWeightKg: Math.max(prev.maxWeightKg, sessionMaxWeight),
+          completedSets: prev.completedSets + sessionCompletedSets,
         });
       }
     }

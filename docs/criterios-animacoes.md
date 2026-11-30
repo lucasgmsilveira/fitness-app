@@ -76,6 +76,18 @@ Verificar início, transição, contração e retorno. Os pontos de apoio mantê
 | Extensão de quadril na polia (Pull-Through) | Dobradiça de quadril neutra; corda e mãos passam entre as pernas atrás da coxa próxima. | Corda sai da polia baixa centralizada atrás, tronco estende à posição vertical neutra. |
 | Abdução de quadril na polia | Torre alinhada ao lado da perna de apoio, perna ativa afasta lateralmente com tornozeleira ligada ao cabo. | Mão apoiada na torre lateral, perna ativa afasta lateralmente mantendo tronco ereto. |
 | Panturrilha unilateral no degrau | Antepé ativo no degrau, perna livre dobrada atrás e mão oposta no apoio enquanto o corpo sobe. | Degrau sob o pé ativo do mesmo lado do halter, perna livre elevada e mão oposta no corrimão. |
+| Wall Sit Isométrico | Costas apoiadas na parede vertical, coxas paralelas ao solo e canelas verticais em sustentação fixa. | Joelhos alinhados aos pés e painel de parede atrás sem apoiar as mãos nas coxas. |
+| Agachamento Espanhol Isométrico | Poste à frente com faixa firme atrás dos joelhos, mantendo canelas verticais e tronco ereto. | Postes laterais e faixa passando atrás dos joelhos alinhados aos pés em sustentação fixa. |
+| Cadeira Extensora Isométrica | Joelho alinhado ao pivô e perna sustentada a ~50–60° de flexão contra o rolo sem extensão total. | Coxas e tornozelos paralelos mantendo tensão isométrica contínua contra o rolo. |
+| Panturrilha Excêntrica no Degrau | Início no topo na ponta do pé ativo, descendo devagar abaixo da linha do degrau com apoio no corrimão. | Degrau apenas sob o pé ativo, perna livre suspensa com folga e descida unilateral controlada. |
+| Panturrilha Sentado (HSR) | Antepé fixo no bloco, descida e subida lentas (3s/3s) com joelhos a ~90° e pausa no alongamento. | Movimento bilateral lento mantendo tornozelos e almofadas sobre os joelhos alinhados. |
+| Ponte de Isquiotibiais Isométrica | Escápulas no solo e pés posicionados à frente (~125° nos joelhos), sustentando quadril alto pelos calcanhares. | De cima (supino), pernas em alavanca longa alinhadas e pelve sustentada sem rotação. |
+| Cadeira Flexora Sentado (HSR) | Coxas presas sob o apoio, lombar colada ao encosto e flexão/extensão lentas (3s/3s) em amplitude total. | Pés paralelos acima da base durante o arco lento com trava sobre as coxas. |
+| Prancha de Copenhagen Adaptada | Corpo alinhado no eixo lateral com joelho superior apoiado no degrau e perna inferior suspensa. | Antebraço sob o ombro no solo, joelho superior apoiado no degrau e perna inferior elevada abaixo. |
+| Rotação Externa Isométrica na Parede | Cotovelo ativo a 90° junto ao tronco com antebraço/mão pressionando a quina da parede sem movimento. | Braço ativo destacado pressionando a parede lateral com ombros nivelados e tronco imóvel. |
+| Extensão de Punho Excêntrica | Antebraços imóveis sobre as coxas em pegada pronada, descendo o halter devagar a partir do topo. | Punhos descendo simetricamente além dos joelhos em controle excêntrico mantendo antebraços apoiados. |
+| Flexão de Punho Excêntrica | Antebraços fixos sobre as coxas em pegada supinada, abrindo o punho devagar do topo até a base. | Mãos descem em controle excêntrico apenas pelo punho enquanto os antebraços permanecem fixos. |
+| Tibial Anterior na Parede | Costas e glúteos apoiados na parede, pés à frente e dorsiflexão lenta elevando o antepé. | Calcanhares apoiados à frente do painel da parede enquanto os dois antepés sobem juntos. |
 
 ## Conferência visual
 

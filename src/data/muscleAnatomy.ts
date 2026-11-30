@@ -22,7 +22,8 @@ export type MuscleId =
   | 'adductors'
   | 'hamstrings'
   | 'calves-gastroc'
-  | 'calves-soleus';
+  | 'calves-soleus'
+  | 'tibialis-anterior';
 
 export interface MuscleDefinition {
   id: MuscleId;
@@ -164,6 +165,12 @@ export const MUSCLE_DEFINITIONS: Record<MuscleId, MuscleDefinition> = {
     region: 'Pernas',
     views: ['front', 'back'],
   },
+  'tibialis-anterior': {
+    id: 'tibialis-anterior',
+    name: 'Tibial Anterior (Canela)',
+    region: 'Pernas',
+    views: ['front'],
+  },
 };
 
 export interface MusclePathGroup {
@@ -279,10 +286,17 @@ export const FRONT_MUSCLE_PATHS: MusclePathGroup[] = [
     ],
   },
   {
+    id: 'tibialis-anterior',
+    paths: [
+      'M 72 326 C 69.5 340 70.5 356 73 372 L 78.5 372 C 79.5 356 79.5 340 78 326 Z',
+      'M 128 326 C 130.5 340 129.5 356 127 372 L 121.5 372 C 120.5 356 120.5 340 122 326 Z',
+    ],
+  },
+  {
     id: 'calves-soleus',
     paths: [
-      'M 70 330 C 66 346 68 364 73 375 L 82 375 C 85 361 85 344 82 330 Z',
-      'M 130 330 C 134 346 132 364 127 375 L 118 375 C 115 361 115 344 118 330 Z',
+      'M 80.5 330 C 81 345 80.5 360 79.5 374 L 84 374 C 86.5 360 88.5 344 88 330 Z',
+      'M 119.5 330 C 119 345 119.5 360 120.5 374 L 116 374 C 113.5 360 111.5 344 112 330 Z',
     ],
   },
 ];

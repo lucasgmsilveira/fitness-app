@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Copy, Dumbbell, Eye, Pencil, Play, Plus, Trash2 } from 'lucide-react';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { Copy, Dumbbell, Eye, Pencil, Play, Plus, ShieldCheck, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
+  TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
   type Exercise,
@@ -16,6 +18,7 @@ import {
   getPreviousExercisePerformance,
   getTrackingMode,
   isMainSection,
+  TENDON_PROTOCOL_BADGE_TONES,
 } from '../../utils/workoutStats';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card } from '../../components/ui/Card';
@@ -24,6 +27,10 @@ import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { RoutineEditorModal } from './RoutineEditorModal';
 import { StartWorkoutModal } from './StartWorkoutModal';
+import {
+  getTendonSuggestionMatches,
+  TendonSuggestionModal,
+} from './TendonSuggestionModal';
 import { WorkoutHistoryList } from './WorkoutHistoryList';
 import { ExerciseCatalogView } from './ExerciseCatalogView';
 import { ExerciseVisualGuideModal } from '../../components/exercises/ExerciseVisualGuideModal';
@@ -45,6 +52,7 @@ interface WorkoutsPageProps {
 
 function formatPrescription(item: RoutineExercise, meta?: Exercise): string {
   const mode = getTrackingMode({ trackingMode: item.trackingMode ?? meta?.trackingMode });
+  const tempo = item.tempo?.trim();
   if (mode === 'cardio') {
     const mins = Math.round((item.targetDurationSec ?? 300) / 60);
     const parts = [`${mins} min`];
@@ -57,9 +65,11 @@ function formatPrescription(item: RoutineExercise, meta?: Exercise): string {
     return parts.join(' · ');
   }
   if (mode === 'time') {
-    return `${item.targetSets}×${item.targetDurationSec ? `${item.targetDurationSec}s` : item.targetReps}`;
+    const dur = item.targetDurationSec ?? meta?.defaultDurationSec;
+    return `${item.targetSets}×${dur ? `${dur}s` : item.targetReps}`;
   }
-  return `${item.targetSets}×${item.targetReps}`;
+  const base = `${item.targetSets}×${item.targetReps}`;
+  return tempo ? `${base} · Cad. ${tempo}` : base;
 }
 
 export function WorkoutsPage({
@@ -75,6 +85,25 @@ export function WorkoutsPage({
   const [deleteRoutineTarget, setDeleteRoutineTarget] = useState<Routine | null>(null);
   const [guideExercise, setGuideExercise] = useState<Exercise | null>(null);
   const [pendingStartRoutine, setPendingStartRoutine] = useState<Routine | null>(null);
+  const [tendonModalOpen, setTendonModalOpen] = useState(false);
+
+  const tendonDismissedState = useLiveQuery(async () => {
+    const row = await db.appMeta.get('tendonSuggestionDismissed');
+    return { loaded: true, dismissed: row?.value === 'true' };
+  }, []);
+
+  const tendonMatches = useMemo(
+    () => getTendonSuggestionMatches(routines),
+    [routines]
+  );
+  const hasPendingTendonSuggestions = useMemo(
+    () => tendonMatches.some((m) => m.routine !== null && m.addedCount > 0),
+    [tendonMatches]
+  );
+  const showTendonBanner =
+    Boolean(tendonDismissedState?.loaded) &&
+    !tendonDismissedState?.dismissed &&
+    hasPendingTendonSuggestions;
 
   const exerciseMap = useMemo(
     () => new Map(exercises.map((e) => [e.id, e])),
@@ -135,8 +164,10 @@ export function WorkoutsPage({
       const trackingMode = item.trackingMode ?? meta?.trackingMode ?? 'reps';
       const targetDurationSec =
         item.targetDurationSec ??
+        meta?.defaultDurationSec ??
         (trackingMode === 'time' ? 30 : trackingMode === 'cardio' ? 300 : undefined);
       const restSec = item.restSec ?? meta?.defaultRestSec ?? (section === 'main' ? 90 : 30);
+      const tempo = item.tempo?.trim() || meta?.defaultTempo?.trim() || undefined;
 
       return {
         id: `wex-${crypto.randomUUID()}`,
@@ -145,6 +176,8 @@ export function WorkoutsPage({
         equipment: meta?.equipment ?? 'Livre',
         section,
         trackingMode,
+        tendonProtocol: meta?.tendonProtocol,
+        tempo,
         targetDurationSec,
         restSec,
         supersetGroup: item.supersetGroup,
@@ -201,6 +234,10 @@ export function WorkoutsPage({
     if (!deleteRoutineTarget) return;
     await db.routines.delete(deleteRoutineTarget.id);
     setDeleteRoutineTarget(null);
+  }
+
+  async function handleDismissTendonBanner() {
+    await db.appMeta.put({ key: 'tendonSuggestionDismissed', value: 'true' });
   }
 
   return (
@@ -280,6 +317,41 @@ export function WorkoutsPage({
               Nova Rotina
             </button>
           </div>
+
+          {showTendonBanner && (
+            <Card className="p-3.5 border-sky-500/30 bg-sky-500/5 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2.5 min-w-0">
+                  <ShieldCheck className="w-4 h-4 text-[#38BDF8] shrink-0 mt-0.5" />
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-[#F4F4F6]">
+                      Bloco Tendões (opcional)
+                    </p>
+                    <p className="text-[0.75rem] text-[#9CA3AF] mt-0.5 leading-snug">
+                      Protocolos de isometria, excêntrico e HSR disponíveis para anexar às suas
+                      rotinas sem alterar seus exercícios atuais.
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => void handleDismissTendonBanner()}
+                  className="px-3 py-1.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-xs font-medium text-[#9CA3AF] hover:text-white"
+                >
+                  Dispensar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTendonModalOpen(true)}
+                  className="px-3 py-1.5 rounded-xl bg-[#38BDF8] text-black text-xs font-bold hover:bg-sky-300"
+                >
+                  Revisar sugestão
+                </button>
+              </div>
+            </Card>
+          )}
 
           {sortedRoutines.length === 0 ? (
             <Card>
@@ -402,7 +474,7 @@ export function WorkoutsPage({
                               className="py-1.5 border-t border-[#22222A] space-y-0.5"
                             >
                               <div className="flex items-center justify-between gap-2 text-xs">
-                                <div className="min-w-0 flex items-center gap-1.5">
+                                <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
                                   {ex ? (
                                     <button
                                       type="button"
@@ -415,6 +487,14 @@ export function WorkoutsPage({
                                     <span className="text-[#D1D5DB] truncate font-medium">
                                       Exercício
                                     </span>
+                                  )}
+                                  {ex?.tendonProtocol && (
+                                    <Badge
+                                      tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}
+                                      className="text-[0.6875rem] px-1.5 py-0 shrink-0"
+                                    >
+                                      {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                                    </Badge>
                                   )}
                                   {ex && (
                                     <button
@@ -499,6 +579,13 @@ export function WorkoutsPage({
         open={guideExercise !== null}
         onClose={() => setGuideExercise(null)}
         exercise={guideExercise}
+      />
+
+      <TendonSuggestionModal
+        open={tendonModalOpen}
+        onClose={() => setTendonModalOpen(false)}
+        routines={routines}
+        exercises={exercises}
       />
     </AppShell>
   );

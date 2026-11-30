@@ -3,12 +3,22 @@ import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
   MUSCLE_GROUPS,
+  TENDON_PROTOCOLS,
+  TENDON_PROTOCOL_LABELS,
+  TENDON_PROTOCOL_SHORT_LABELS,
   TRACKING_MODES,
   TRACKING_MODE_LABELS,
   type Exercise,
   type MuscleGroup,
+  type TendonProtocol,
   type TrackingMode,
 } from '../../db/types';
+import {
+  matchesTendonProtocolFilter,
+  TENDON_PROTOCOL_BADGE_TONES,
+  TENDON_PROTOCOL_FILTERS,
+  type TendonProtocolFilter,
+} from '../../utils/workoutStats';
 import { getExerciseGuide } from '../../data/exerciseGuides';
 import { MUSCLE_DEFINITIONS } from '../../data/muscleAnatomy';
 import { Card } from '../../components/ui/Card';
@@ -24,6 +34,7 @@ interface ExerciseCatalogViewProps {
 export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState<MuscleGroup | 'Todos'>('Todos');
+  const [protocolFilter, setProtocolFilter] = useState<TendonProtocolFilter>('all');
   const [editing, setEditing] = useState<Exercise | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Exercise | null>(null);
@@ -34,17 +45,20 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
   const [equipment, setEquipment] = useState('');
   const [restSec, setRestSec] = useState(90);
   const [trackingMode, setTrackingMode] = useState<TrackingMode>('reps');
+  const [tendonProtocol, setTendonProtocol] = useState<TendonProtocol | ''>('');
+  const [defaultTempo, setDefaultTempo] = useState('');
   const [notes, setNotes] = useState('');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises
       .filter((e) => (group === 'Todos' ? true : e.muscleGroup === group))
+      .filter((e) => matchesTendonProtocolFilter(e, protocolFilter))
       .filter((e) =>
         q ? e.name.toLowerCase().includes(q) || e.equipment.toLowerCase().includes(q) : true
       )
       .sort((a, b) => a.name.localeCompare(b.name));
-  }, [exercises, query, group]);
+  }, [exercises, query, group, protocolFilter]);
 
   function openNew() {
     setEditing(null);
@@ -53,6 +67,8 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
     setEquipment('Halteres');
     setRestSec(90);
     setTrackingMode('reps');
+    setTendonProtocol('');
+    setDefaultTempo('');
     setNotes('');
     setModalOpen(true);
   }
@@ -64,6 +80,8 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
     setEquipment(ex.equipment);
     setRestSec(ex.defaultRestSec);
     setTrackingMode(ex.trackingMode ?? 'reps');
+    setTendonProtocol(ex.tendonProtocol ?? '');
+    setDefaultTempo(ex.defaultTempo ?? '');
     setNotes(ex.notes ?? '');
     setModalOpen(true);
   }
@@ -78,6 +96,9 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
       equipment: equipment.trim() || 'Outro',
       defaultRestSec: Math.max(15, Number(restSec) || 90),
       trackingMode,
+      tendonProtocol: tendonProtocol || undefined,
+      defaultTempo: defaultTempo.trim() || undefined,
+      defaultDurationSec: editing?.defaultDurationSec,
       notes: notes.trim() || undefined,
       isCustom: editing?.isCustom ?? true,
       createdAt: editing?.createdAt ?? new Date().toISOString(),
@@ -131,6 +152,23 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
         ))}
       </div>
 
+      <div className="flex gap-1.5 overflow-x-auto pb-1">
+        {TENDON_PROTOCOL_FILTERS.map((flt) => (
+          <button
+            key={flt.id}
+            type="button"
+            onClick={() => setProtocolFilter(flt.id)}
+            className={`shrink-0 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors ${
+              protocolFilter === flt.id
+                ? 'bg-[#38BDF8] text-black border-[#38BDF8]'
+                : 'bg-[#16161A] text-[#9CA3AF] border-[#25252C] hover:text-[#F4F4F6]'
+            }`}
+          >
+            {flt.label}
+          </button>
+        ))}
+      </div>
+
       <div className="space-y-2">
         {filtered.map((ex) => {
           const primaryLabel = getExerciseGuide(ex)
@@ -147,9 +185,18 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
                       {ex.trackingMode === 'time' ? 'Tempo' : 'Cardio'}
                     </Badge>
                   )}
+                  {ex.tendonProtocol && (
+                    <Badge tone={TENDON_PROTOCOL_BADGE_TONES[ex.tendonProtocol]}>
+                      {TENDON_PROTOCOL_SHORT_LABELS[ex.tendonProtocol]}
+                    </Badge>
+                  )}
+                  {ex.defaultTempo && (
+                    <Badge tone="neutral">Cad. {ex.defaultTempo}</Badge>
+                  )}
                 </div>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   {ex.equipment} · Descanso padrão {ex.defaultRestSec}s
+                  {ex.defaultDurationSec ? ` · Alvo ${ex.defaultDurationSec}s` : ''}
                 </p>
                 {primaryLabel && (
                   <p className="text-[0.75rem] text-[#FDBA74]/90 mt-0.5 truncate">
@@ -276,6 +323,37 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
                 value={restSec}
                 onChange={(e) => setRestSec(Number(e.target.value))}
                 className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              />
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">
+                Protocolo de tendão (opcional)
+              </label>
+              <select
+                value={tendonProtocol}
+                onChange={(e) => setTendonProtocol(e.target.value as TendonProtocol | '')}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              >
+                <option value="">Nenhum</option>
+                {TENDON_PROTOCOLS.map((protocol) => (
+                  <option key={protocol} value={protocol}>
+                    {TENDON_PROTOCOL_LABELS[protocol]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">
+                Cadência padrão (opcional)
+              </label>
+              <input
+                type="text"
+                value={defaultTempo}
+                onChange={(e) => setDefaultTempo(e.target.value)}
+                placeholder="Ex: 3-0-3 ou 1-0-4"
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6] placeholder-[#6B7280]"
               />
             </div>
           </div>

@@ -21,6 +21,7 @@ import { sumNutritionEntries } from '../../utils/nutritionMath';
 import {
   computeRecentPRs,
   getExerciseProgressSeries,
+  getTimeExerciseProgressSeries,
   getTrackingMode,
   getWeeklyWorkoutFrequency,
   isMainSection,
@@ -31,7 +32,7 @@ import { CalorieRing } from '../../components/charts/CalorieRing';
 import { TrendLineChart, type TrendPoint } from '../../components/charts/TrendLineChart';
 import { MiniBarChart } from '../../components/charts/MiniBarChart';
 
-type ChartView = 'exercise' | 'weight' | 'frequency' | 'lumbar';
+type ChartView = 'exercise' | 'time' | 'weight' | 'frequency' | 'lumbar';
 
 interface DashboardPageProps {
   mealEntries: MealEntry[];
@@ -81,7 +82,7 @@ export function DashboardPage({
     const ids = new Set<string>();
     for (const s of completedSessions) {
       for (const ex of s.exercises) {
-        if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
+        if (!isMainSection(ex) || getTrackingMode(ex) !== 'reps') continue;
         if (ex.sets.some((set) => set.completed && (set.weightKg ?? 0) > 0)) {
           ids.add(ex.exerciseId);
         }
@@ -104,6 +105,47 @@ export function DashboardPage({
       extra: `${p.bestReps} reps`,
     }));
   }, [completedSessions, effectiveExerciseId]);
+
+  const recordedTimeExercises = useMemo(() => {
+    const ids = new Set<string>();
+    const namesById = new Map<string, string>();
+    for (const s of completedSessions) {
+      for (const ex of s.exercises) {
+        if (!isMainSection(ex) || getTrackingMode(ex) !== 'time') continue;
+        if (ex.sets.some((set) => set.completed)) {
+          ids.add(ex.exerciseId);
+          namesById.set(ex.exerciseId, ex.exerciseName);
+        }
+      }
+    }
+    const catalogMatches = exercises.filter((e) => ids.has(e.id));
+    const catalogIds = new Set(catalogMatches.map((e) => e.id));
+    const fallbackMatches = Array.from(ids)
+      .filter((id) => !catalogIds.has(id))
+      .map((id) => ({ id, name: namesById.get(id) ?? id }));
+    return [...catalogMatches, ...fallbackMatches];
+  }, [completedSessions, exercises]);
+
+  const [selectedTimeExerciseId, setSelectedTimeExerciseId] = useState<string>('');
+  const effectiveTimeExerciseId =
+    selectedTimeExerciseId &&
+    recordedTimeExercises.some((e) => e.id === selectedTimeExerciseId)
+      ? selectedTimeExerciseId
+      : recordedTimeExercises[0]?.id ?? '';
+
+  const timePoints: TrendPoint[] = useMemo(() => {
+    if (!effectiveTimeExerciseId) return [];
+    return getTimeExerciseProgressSeries(completedSessions, effectiveTimeExerciseId).map(
+      (p) => ({
+        date: p.date,
+        value: p.totalDurationSec,
+        extra:
+          p.maxWeightKg > 0
+            ? `máx ${p.maxDurationSec}s · ${p.maxWeightKg}kg`
+            : `máx ${p.maxDurationSec}s`,
+      })
+    );
+  }, [completedSessions, effectiveTimeExerciseId]);
 
   const weightPoints: TrendPoint[] = useMemo(
     () =>
@@ -275,10 +317,11 @@ export function DashboardPage({
       <Card className="space-y-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <h2 className="text-sm font-semibold text-[#F4F4F6]">Evolução</h2>
-          <div className="flex gap-1 bg-[#1E1E24] p-0.5 rounded-xl border border-[#2A2A33]">
+          <div className="flex flex-wrap gap-1 bg-[#1E1E24] p-0.5 rounded-xl border border-[#2A2A33]">
             {(
               [
                 ['exercise', 'Carga'],
+                ['time', 'Isometria'],
                 ['weight', 'Peso'],
                 ['frequency', 'Freq.'],
                 ['lumbar', 'Lombar'],
@@ -321,6 +364,31 @@ export function DashboardPage({
               unit="kg"
               color="#EF4444"
               emptyText="Registre cargas em exercícios nos treinos para visualizar a curva de progressão."
+            />
+          </div>
+        )}
+
+        {chartView === 'time' && (
+          <div className="space-y-2">
+            {recordedTimeExercises.length > 0 && (
+              <select
+                value={effectiveTimeExerciseId}
+                onChange={(e) => setSelectedTimeExerciseId(e.target.value)}
+                aria-label="Selecionar exercício isométrico"
+                className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-xs font-medium text-[#F4F4F6]"
+              >
+                {recordedTimeExercises.map((ex) => (
+                  <option key={ex.id} value={ex.id}>
+                    {ex.name}
+                  </option>
+                ))}
+              </select>
+            )}
+            <TrendLineChart
+              points={timePoints}
+              unit="s"
+              color="#38BDF8"
+              emptyText="Conclua exercícios isométricos (por tempo) no Treino Principal para acompanhar o tempo sob tensão."
             />
           </div>
         )}

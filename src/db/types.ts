@@ -37,6 +37,19 @@ export const TRACKING_MODE_LABELS: Record<TrackingMode, string> = {
   cardio: 'Cardio',
 };
 
+export type TendonProtocol = 'isometric' | 'eccentric' | 'hsr';
+export const TENDON_PROTOCOLS: TendonProtocol[] = ['isometric', 'eccentric', 'hsr'];
+export const TENDON_PROTOCOL_LABELS: Record<TendonProtocol, string> = {
+  isometric: 'Isométrico',
+  eccentric: 'Excêntrico',
+  hsr: 'HSR (Lento e Pesado)',
+};
+export const TENDON_PROTOCOL_SHORT_LABELS: Record<TendonProtocol, string> = {
+  isometric: 'Isométrico',
+  eccentric: 'Excêntrico',
+  hsr: 'HSR',
+};
+
 export type MealType = 'cafe' | 'almoco' | 'lanche' | 'jantar' | 'ceia';
 
 export const MEAL_LABELS: Record<MealType, string> = {
@@ -56,6 +69,9 @@ export interface Exercise {
   equipment: string;
   defaultRestSec: number;
   trackingMode?: TrackingMode;
+  tendonProtocol?: TendonProtocol;
+  defaultTempo?: string;
+  defaultDurationSec?: number;
   notes?: string;
   isCustom?: boolean;
   createdAt: string;
@@ -67,6 +83,7 @@ export interface RoutineExercise {
   trackingMode?: TrackingMode;
   targetSets: number;
   targetReps: string;
+  tempo?: string;
   targetDurationSec?: number;
   targetSpeedKmh?: number;
   targetInclinePct?: number;
@@ -103,6 +120,8 @@ export interface WorkoutExerciseLog {
   equipment: string;
   section?: WorkoutSection;
   trackingMode?: TrackingMode;
+  tendonProtocol?: TendonProtocol;
+  tempo?: string;
   targetDurationSec?: number;
   restSec?: number;
   supersetGroup?: string;

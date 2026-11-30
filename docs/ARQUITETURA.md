@@ -25,21 +25,21 @@ app/
 │   │   ├── layout/                     # AppShell, BottomNav, QuickActionSheet
 │   │   └── ui/                         # Card, Modal, ConfirmDialog, Badge, EmptyState
 │   ├── data/
-│   │   ├── animations/                 # Rigs, geometria e keyframes SVG modulares por grupo muscular
+│   │   ├── animations/                 # Rigs, geometria e keyframes SVG modulares por grupo muscular (inclui `tendons.ts`)
 │   │   ├── exerciseAnimations.ts       # Registro central das animações SVG (100% offline) dos exercícios
 │   │   ├── exerciseGuides.ts           # Passo a passo, respiração, postura e músculos por exercício
 │   │   ├── foodCatalog.ts              # Catálogo nutricional BR/RS (TACO, TBCA, IBGE POF)
-│   │   └── muscleAnatomy.ts            # Diagrama anatômico SVG (frente/costas) e regiões musculares
+│   │   └── muscleAnatomy.ts            # Diagrama anatômico SVG (frente/costas, incluindo `tibialis-anterior`) e regiões musculares
 │   ├── db/
-│   │   ├── types.ts                    # Interfaces TypeScript e constantes de domínio (seções, modos de série)
+│   │   ├── types.ts                    # Interfaces TypeScript e constantes de domínio (seções, modos de série, protocolos de tendão)
 │   │   ├── database.ts                 # Instância Dexie (GymLogDB v2), índices e migration v1 -> v2
-│   │   ├── seed.ts                     # Seed inicial (CURRENT_SEED_VERSION='7'), templates warmup/cooldown e upgrade
+│   │   ├── seed.ts                     # Seed inicial (CURRENT_SEED_VERSION='8'), templates warmup/cooldown, bloco Tendões opcional e upgrade
 │   │   └── backup.ts                   # Exportação (schemaVersion 2), validação, normalização v1->v2 e restauração JSON
 │   ├── features/
-│   │   ├── dashboard/DashboardPage.tsx # Painel inicial (calorias, macros, PRs, gráficos)
+│   │   ├── dashboard/DashboardPage.tsx # Painel inicial (calorias, macros, PRs, gráficos de carga/isometria/peso/freq/lombar)
 │   │   ├── nutrition/                  # Diário alimentar, metas, catálogo, receitas e Open Food Facts
 │   │   ├── settings/                   # Aparência, backup JSON, medidas corporais, check-in
-│   │   └── workouts/                   # Rotinas A/B/C/D, StartWorkoutModal, treino ativo, RestTimerBar, SetCountdownBar, histórico
+│   │   └── workouts/                   # Rotinas A/B/C/D, TendonSuggestionModal, StartWorkoutModal, treino ativo (com cadência), RestTimerBar, SetCountdownBar, histórico
 │   ├── utils/
 │   │   ├── appearance.ts               # Preferências visuais (fonte, destaque, contraste, densidade)
 │   │   ├── date.ts                     # Datas sempre no fuso local (YYYY-MM-DD)
@@ -67,26 +67,27 @@ Definido em [`src/db/database.ts`](../src/db/database.ts) (`GymLogDB`, versão `
 
 | Tabela | Chave / Índices | Conteúdo |
 | :--- | :--- | :--- |
-| `exercises` | `id, name, muscleGroup` | Catálogo de exercícios (padrão + personalizados), com `trackingMode` opcional (`'reps' \| 'time' \| 'cardio'`) |
-| `routines` | `id, order, name` | Fichas de treino A/B/C/D editáveis, com itens separados por `section` (`warmup`, `main`, `cooldown`) e `trackingMode` |
-| `workoutSessions` | `id, status, date, startedAt, routineId` | Sessões ativas (`status: 'active'`) e concluídas (`completed`), com séries suportando carga/reps, `durationSec`, `speedKmh` e `inclinePct` |
+| `exercises` | `id, name, muscleGroup` | Catálogo de exercícios (padrão + personalizados), com `trackingMode` (`'reps' \| 'time' \| 'cardio'`), `tendonProtocol` opcional (`'isometric' \| 'eccentric' \| 'hsr'`), `defaultTempo` e `defaultDurationSec` |
+| `routines` | `id, order, name` | Fichas de treino A/B/C/D editáveis, com itens separados por `section` (`warmup`, `main`, `cooldown`), `trackingMode` e `tempo` (cadência C-P-E opcional) |
+| `workoutSessions` | `id, status, date, startedAt, routineId` | Sessões ativas (`status: 'active'`) e concluídas (`completed`), com séries suportando carga/reps, `durationSec`, `speedKmh`, `inclinePct`, `tempo` e `tendonProtocol` |
 | `foods` | `id, name` | Catálogo de alimentos e receitas próprias (com metadados opcionais: `category`, `preparation`, `source`, `fiber`, `isRegionalRS`, `aliases`, `recipeIngredients`) |
 | `mealEntries` | `id, date, mealType, [date+mealType]` | Itens consumidos no diário alimentar por data (inclui `fiber` opcional) |
 | `nutritionGoals` | `id` (`'default'`) | Metas diárias de kcal, macros e água |
 | `dailyCheckins` | `date` (`YYYY-MM-DD`) | Peso, medidas corporais, água e nota lombar (0–10) |
-| `appMeta` | `key` | Metadados internos (`seeded`, `seedVersion`, `lastBackupAt`, `lastRestoreAt`) |
+| `appMeta` | `key` | Metadados internos (`seeded`, `seedVersion`, `lastBackupAt`, `lastRestoreAt`, `tendonSuggestionDismissed`) |
 
 - **Migration `v1 → v2` (`GymLogDB`)**: preserva todos os índices da v1 e normaliza registros existentes sem `trackingMode`, `section` ou campos de tempo/cardio, preenchendo `trackingMode: 'reps'` nos exercícios/rotinas/logs, `section: 'main'` nas rotinas e sessões, e `durationSec: null`, `speedKmh: null`, `inclinePct: null` nas séries legadas.
-- **Seed (`CURRENT_SEED_VERSION = '7'`)**: definido em [`src/db/seed.ts`](../src/db/seed.ts), inclui os templates `WARMUP_TEMPLATES` e `COOLDOWN_TEMPLATES` (`upper` e `lower`) nas rotinas A/B/C/D padrão e upgrades incrementais (`v1..v6 → v7`) que adicionam novos exercícios de `Cardio/Mobilidade`, atualizam `trackingMode: 'time'` em isométricos intocados e renovam rotinas padrão intocadas preservando edições e notas do usuário.
+- **Seed (`CURRENT_SEED_VERSION = '8'`)**: definido em [`src/db/seed.ts`](../src/db/seed.ts), inclui os templates `WARMUP_TEMPLATES` e `COOLDOWN_TEMPLATES` (`upper` e `lower`), 12 exercícios de adaptação tendínea (`SEED_TIMESTAMP_V8`, classificados em `isometric`, `eccentric` e `hsr`), sugestões não destrutivas `TENDON_BLOCK_SUGGESTIONS` (`appendTendonSuggestionsToRoutine`) e upgrades incrementais (`v1..v7 → v8`) que adicionam exercícios faltantes via `upsertMissingCatalogExercises` preservando edições, notas e rotinas do usuário.
 
-### Seções de Treino e Modos de Série
+### Seções de Treino, Modos de Série e Protocolos de Tendão
 
 - **Seções (`WorkoutSection`)**: cada exercício em `RoutineExercise` e `WorkoutExerciseLog` pertence a `'warmup'` (Aquecimento), `'main'` (Treino Principal) ou `'cooldown'` (Volta à Calma).
 - **Modos de acompanhamento (`TrackingMode`)**:
-  - `'reps'`: carga (`weightKg`) e repetições (`reps`).
+  - `'reps'`: carga (`weightKg`), repetições (`reps`) e cadência opcional (`tempo`, ex.: `'3-0-3'` ou `'1-0-4'`, detalhada por `formatTempoBreakdown`).
   - `'time'`: duração em segundos (`durationSec`), com carga opcional (`weightKg`) para isometrias com peso.
   - `'cardio'`: duração em segundos (`durationSec`), velocidade opcional (`speedKmh`) e inclinação opcional (`inclinePct`).
-- **Isolamento das estatísticas principais**: em [`src/utils/workoutStats.ts`](../src/utils/workoutStats.ts), `computeSessionTotals`, `computeRecentPRs` e `getExerciseProgressSeries` consideram **apenas** exercícios da seção `'main'` (e `computeRecentPRs` / `getExerciseProgressSeries` também ignoram itens `'cardio'`), mantendo `warmup` e `cooldown` fora de volume total, recordes pessoais e gráficos de força. Séries concluídas de aquecimento/volta à calma são resumidas separadamente por `computeSectionSummary`.
+- **Protocolos de tendão (`TendonProtocol`)**: `'isometric'` (sustentação em `'time'`), `'eccentric'` (fase negativa lenta em `'reps'`) e `'hsr'` (*Heavy Slow Resistance* em `'reps'`), exibidos por badges no catálogo, editor, treino ativo, histórico e guia visual, além de sugestão opcional (`TendonSuggestionModal`) que anexa itens às rotinas sem sobrescrever edições existentes.
+- **Isolamento das estatísticas principais e métricas de tempo sob tensão**: em [`src/utils/workoutStats.ts`](../src/utils/workoutStats.ts), `computeSessionTotals`, `computeRecentPRs` e `getExerciseProgressSeries` consideram **apenas** exercícios da seção `'main'` no modo `'reps'` para volume (kg), repetições, PRs de força dinâmica e gráfico de `Carga`, impedindo que séries isométricas (`'time'`) ou `'cardio'` distorçam volume ou recordes. A progressão de séries `'time'` na seção `'main'` é medida separadamente por `computeMainTimeSummary` e `getTimeExerciseProgressSeries` (tempo sob tensão total `TUT`, maior sustentação e carga máxima na sustentação, exibidos no histórico/resumo e na aba `Isometria` do Painel). Séries concluídas de aquecimento/volta à calma continuam resumidas separadamente por `computeSectionSummary`.
 
 ### Como evoluir o schema do banco no futuro (Migrations)
 
@@ -125,7 +126,7 @@ Implementado em [`src/db/backup.ts`](../src/db/backup.ts):
 ```
 
 Regras importantes ao evoluir o backup:
-- `exportBackup` emite sempre `schemaVersion: 2` (`CURRENT_BACKUP_SCHEMA_VERSION = 2`), preservando `section`, `trackingMode`, `durationSec`, `speedKmh` e `inclinePct`.
+- `exportBackup` emite sempre `schemaVersion: 2` (`CURRENT_BACKUP_SCHEMA_VERSION = 2`), preservando `section`, `trackingMode`, `durationSec`, `speedKmh`, `inclinePct`, `tendonProtocol`, `defaultTempo`, `defaultDurationSec` e `tempo`.
 - `parseAndValidateBackup` aceita tanto `schemaVersion: 2` quanto backups legados `schemaVersion: 1`, validando `app === 'gymlog-pwa'` e todas as coleções obrigatórias.
 - `normalizeBackupPayload` (aplicado em `parseAndValidateBackup` e `restoreBackup`) preenche os defaults da v2 em backups `schemaVersion: 1` (`trackingMode: 'reps'`, `section: 'main'`, `durationSec: null`, `speedKmh: null`, `inclinePct: null`).
 - A restauração usa transação `db.transaction('rw', ...)` para limpar e reescrever todas as tabelas atomicamente.

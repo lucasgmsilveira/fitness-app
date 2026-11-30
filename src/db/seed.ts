@@ -3,10 +3,11 @@ import type { Exercise, FoodItem, NutritionGoal, Routine, RoutineExercise } from
 import { INITIAL_FOODS, SEED_TIMESTAMP_V1 } from '../data/foodCatalog';
 
 export { INITIAL_FOODS, SEED_TIMESTAMP_V1 };
-export const CURRENT_SEED_VERSION = '7';
+export const CURRENT_SEED_VERSION = '8';
 export const SEED_TIMESTAMP_V4 = '2026-11-23T20:15:00.000Z';
 export const SEED_TIMESTAMP_V6 = '2026-11-29T22:00:00.000Z';
 export const SEED_TIMESTAMP_V7 = '2026-11-30T09:00:00.000Z';
+export const SEED_TIMESTAMP_V8 = '2026-11-30T14:00:00.000Z';
 
 export const INITIAL_EXERCISES: Exercise[] = [
   // Core e estabilidade
@@ -100,6 +101,20 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'ex-alongamento-peitoral', name: 'Alongamento de Peitoral na Parede', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Antebraço apoiado a ~90°; abertura suave sem compensar girando a lombar.', createdAt: SEED_TIMESTAMP_V7 },
   { id: 'ex-alongamento-posteriores-deitado', name: 'Alongamento de Posteriores Deitado', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Deitado de costas com lombar apoiada no colchonete, mantendo joelho levemente destravado e sem forçar flexão lombar.', createdAt: SEED_TIMESTAMP_V7 },
   { id: 'ex-alongamento-gluteo-deitado', name: 'Alongamento de Glúteo Deitado (Figura 4)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Costas totalmente apoiadas no solo e puxada suave da coxa sem tirar o sacro do chão.', createdAt: SEED_TIMESTAMP_V7 },
+
+  // Tendões e protocolos específicos (Isometria, Excêntrico, HSR)
+  { id: 'ex-wall-sit-isometrico', name: 'Agachamento Isométrico na Parede (Wall Sit)', muscleGroup: 'Pernas', equipment: 'Peso corporal', defaultRestSec: 120, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 45, notes: 'Costas apoiadas na parede, joelhos a ~60–90° alinhados aos pés. Sustentar 45 s mantendo pelve neutra e respiração contínua.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-agach-espanhol-isometrico', name: 'Agachamento Espanhol Isométrico (Faixa)', muscleGroup: 'Pernas', equipment: 'Faixa rígida / Cinta', defaultRestSec: 120, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 45, notes: 'Faixa rígida atrás dos joelhos com tíbias verticais e tronco ereto. Sustentar 45 s sem flexionar a lombar.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-extensora-isometrica', name: 'Cadeira Extensora Isométrica (60°)', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 120, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 45, notes: 'Costas e quadril firmes no encosto; sustentar em ~60° de flexão do joelho por 45 s sem trancos.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-panturrilha-excentrica-step', name: 'Panturrilha Excêntrica Unilateral no Degrau', muscleGroup: 'Pernas', equipment: 'Peso corporal / Halteres', defaultRestSec: 90, trackingMode: 'reps', tendonProtocol: 'eccentric', defaultTempo: '1-0-4', notes: 'Subir com ajuda das duas pernas e descer apenas com uma perna em 4 s (cadência 1-0-4) até amplitude confortável. Parar no plano neutro se houver desconforto insercional.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-panturrilha-sentado-hsr', name: 'Panturrilha Sentado HSR (Lento e Pesado)', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 120, trackingMode: 'reps', tendonProtocol: 'hsr', defaultTempo: '3-0-3', notes: 'Protocolo HSR sentado (zero carga axial): 3 s para subir e 3 s para descer (cadência 3-0-3), progredindo de 3×15 para 4×6 ao longo das semanas.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-ponte-isquiotibiais-isometrica', name: 'Ponte de Isquiotibiais Isométrica (Pés Afastados)', muscleGroup: 'Pernas', equipment: 'Peso corporal', defaultRestSec: 90, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 45, notes: 'Deitado com pés mais à frente (~125–135° de joelho) e coluna neutra; elevar o quadril em bloco e sustentar 45 s sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-flexora-sentado-hsr', name: 'Cadeira Flexora Sentado HSR', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 120, trackingMode: 'reps', tendonProtocol: 'hsr', defaultTempo: '3-0-3', notes: 'Lombar colada ao encosto; executar 3 s na flexão e 3 s no retorno (cadência 3-0-3), progredindo carga gradualmente (3×15 → 4×6 em semanas).', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-copenhagen-adaptada', name: 'Prancha de Copenhagen Adaptada (Joelho)', muscleGroup: 'Pernas', equipment: 'Banco / Peso corporal', defaultRestSec: 90, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 30, notes: 'Apoiar o joelho superior sobre banco baixo com tronco alinhado e coluna neutra; sustentar 30 s por lado sem deixar o quadril rodar.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-rotacao-externa-isometrica', name: 'Rotação Externa Isométrica (Parede/Polia)', muscleGroup: 'Ombros', equipment: 'Peso corporal / Polia', defaultRestSec: 60, trackingMode: 'time', tendonProtocol: 'isometric', defaultDurationSec: 45, notes: 'Cotovelo junto às costelas a 90° e escápula encaixada; pressionar externamente contra parede ou polia travada por 45 s sem rodar o tronco.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-extensao-punho-excentrica', name: 'Extensão de Punho Excêntrica (Cotovelo Lateral)', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, trackingMode: 'reps', tendonProtocol: 'eccentric', defaultTempo: '1-0-4', notes: 'Antebraço apoiado na coxa com palma para baixo; auxiliar a subida se necessário e descer em 4 s controlados (cadência 1-0-4).', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-flexao-punho-excentrica', name: 'Flexão de Punho Excêntrica (Cotovelo Medial)', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, trackingMode: 'reps', tendonProtocol: 'eccentric', defaultTempo: '1-0-4', notes: 'Antebraço apoiado na coxa com palma para cima; subir controlado e descer o punho em 4 s (cadência 1-0-4) sem trancos.', createdAt: SEED_TIMESTAMP_V8 },
+  { id: 'ex-tibial-anterior-parede', name: 'Elevação Tibial na Parede (HSR / Excêntrico)', muscleGroup: 'Pernas', equipment: 'Peso corporal', defaultRestSec: 60, trackingMode: 'reps', tendonProtocol: 'hsr', defaultTempo: '3-0-3', notes: 'Costas totalmente apoiadas na parede com pés à frente e joelhos destravados; elevar os dedos em 3 s e descer em 3 s (cadência 3-0-3).', createdAt: SEED_TIMESTAMP_V8 },
 ];
 
 export const WARMUP_TEMPLATES: Record<'upper' | 'lower', RoutineExercise[]> = {
@@ -479,6 +494,188 @@ export const INITIAL_ROUTINES: Routine[] = [
   },
 ];
 
+export type TendonBlockKey = 'A' | 'B' | 'C' | 'D';
+
+export interface TendonBlockSuggestion {
+  routineId: 'rt-treino-a' | 'rt-treino-b' | 'rt-treino-c' | 'rt-treino-d';
+  label: string;
+  description: string;
+  exercises: RoutineExercise[];
+}
+
+export const TENDON_BLOCK_SUGGESTIONS: Record<TendonBlockKey, TendonBlockSuggestion> = {
+  A: {
+    routineId: 'rt-treino-a',
+    label: 'Treino A — Superiores 1',
+    description: 'Manguito rotador (isometria) e extensores de punho/cotovelo lateral (excêntrico).',
+    exercises: [
+      {
+        exerciseId: 'ex-rotacao-externa-isometrica',
+        section: 'main',
+        trackingMode: 'time',
+        targetSets: 3,
+        targetReps: '45s',
+        targetDurationSec: 45,
+        restSec: 60,
+        notes: 'Cotovelo junto às costelas a 90° e escápula encaixada; sustentar 45 s sem rodar o tronco.',
+      },
+      {
+        exerciseId: 'ex-extensao-punho-excentrica',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15',
+        tempo: '1-0-4',
+        restSec: 60,
+        notes: 'Auxiliar a subida se necessário e descer controlado em 4 s (cadência 1-0-4).',
+      },
+    ],
+  },
+  B: {
+    routineId: 'rt-treino-b',
+    label: 'Treino B — Inferiores 1 + Braços',
+    description: 'Patelar (wall sit isométrico), panturrilha excêntrica e adutores (Copenhagen adaptada).',
+    exercises: [
+      {
+        exerciseId: 'ex-wall-sit-isometrico',
+        section: 'main',
+        trackingMode: 'time',
+        targetSets: 4,
+        targetReps: '45s',
+        targetDurationSec: 45,
+        restSec: 120,
+        notes: 'Costas apoiadas na parede, joelhos alinhados e pelve neutra durante 45 s.',
+      },
+      {
+        exerciseId: 'ex-panturrilha-excentrica-step',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15/lado',
+        tempo: '1-0-4',
+        restSec: 90,
+        notes: 'Subir bilateral e descer unilateral em 4 s (cadência 1-0-4) até amplitude confortável.',
+      },
+      {
+        exerciseId: 'ex-copenhagen-adaptada',
+        section: 'main',
+        trackingMode: 'time',
+        targetSets: 3,
+        targetReps: '30s/lado',
+        targetDurationSec: 30,
+        restSec: 90,
+        notes: 'Joelho superior apoiado em banco baixo com tronco alinhado e coluna neutra.',
+      },
+    ],
+  },
+  C: {
+    routineId: 'rt-treino-c',
+    label: 'Treino C — Superiores 2',
+    description: 'Manguito rotador (isometria) e flexores de punho/cotovelo medial (excêntrico).',
+    exercises: [
+      {
+        exerciseId: 'ex-rotacao-externa-isometrica',
+        section: 'main',
+        trackingMode: 'time',
+        targetSets: 3,
+        targetReps: '45s',
+        targetDurationSec: 45,
+        restSec: 60,
+        notes: 'Cotovelo junto às costelas a 90° e escápula encaixada; sustentar 45 s sem rodar o tronco.',
+      },
+      {
+        exerciseId: 'ex-flexao-punho-excentrica',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15',
+        tempo: '1-0-4',
+        restSec: 60,
+        notes: 'Subir controlado e descer o punho em 4 s (cadência 1-0-4) sem trancos.',
+      },
+    ],
+  },
+  D: {
+    routineId: 'rt-treino-d',
+    label: 'Treino D — Inferiores 2 + Braços',
+    description: 'Isquiotibiais, panturrilha sentada e tibial anterior em protocolo HSR (3-0-3).',
+    exercises: [
+      {
+        exerciseId: 'ex-flexora-sentado-hsr',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15',
+        tempo: '3-0-3',
+        restSec: 120,
+        notes: 'Lombar colada ao encosto; cadência 3-0-3 com progressão gradual de carga.',
+      },
+      {
+        exerciseId: 'ex-panturrilha-sentado-hsr',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15',
+        tempo: '3-0-3',
+        restSec: 120,
+        notes: 'Zero carga axial na coluna; cadência 3-0-3 com controle completo do arco.',
+      },
+      {
+        exerciseId: 'ex-tibial-anterior-parede',
+        section: 'main',
+        trackingMode: 'reps',
+        targetSets: 3,
+        targetReps: '12-15',
+        tempo: '3-0-3',
+        restSec: 60,
+        notes: 'Costas apoiadas na parede com joelhos destravados; cadência 3-0-3.',
+      },
+    ],
+  },
+};
+
+export function appendTendonSuggestionsToRoutine(
+  routine: Routine,
+  suggestions: RoutineExercise[]
+): { routine: Routine; addedCount: number } {
+  const seenIds = new Set(routine.exercises.map((item) => item.exerciseId));
+  const toAdd: RoutineExercise[] = [];
+
+  for (const item of suggestions) {
+    if (seenIds.has(item.exerciseId)) continue;
+    seenIds.add(item.exerciseId);
+    toAdd.push({
+      ...item,
+      section: item.section ?? 'main',
+    });
+  }
+
+  if (toAdd.length === 0) {
+    return { routine, addedCount: 0 };
+  }
+
+  const insertAt = routine.exercises.findIndex(
+    (item) => (item.section ?? 'main') === 'cooldown'
+  );
+  const nextExercises =
+    insertAt === -1
+      ? [...routine.exercises, ...toAdd]
+      : [
+          ...routine.exercises.slice(0, insertAt),
+          ...toAdd,
+          ...routine.exercises.slice(insertAt),
+        ];
+
+  return {
+    routine: {
+      ...routine,
+      exercises: nextExercises,
+      updatedAt: new Date().toISOString(),
+    },
+    addedCount: toAdd.length,
+  };
+}
+
 export const INITIAL_GOAL: NutritionGoal = {
   id: 'default',
   calories: 2200,
@@ -600,8 +797,8 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
           await db.nutritionGoals.put(INITIAL_GOAL);
         }
       } else {
-        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v6 -> v7) sem apagar edições
-        const isPreV4 = !['4', '5', '6'].includes(versionAgain?.value ?? '');
+        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v7 -> v8) sem apagar edições
+        const isPreV4 = !['4', '5', '6', '7'].includes(versionAgain?.value ?? '');
         await upsertMissingCatalogExercises(db, isPreV4);
         if (isPreV4) {
           await upsertCatalogFoods(db);

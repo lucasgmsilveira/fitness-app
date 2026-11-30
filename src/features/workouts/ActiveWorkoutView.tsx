@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../db/database';
 import {
+  TENDON_PROTOCOL_SHORT_LABELS,
   WORKOUT_SECTIONS,
   WORKOUT_SECTION_LABELS,
   type Exercise,
@@ -28,9 +29,11 @@ import {
 import { formatClockDuration, formatDateBr } from '../../utils/date';
 import {
   computeSessionTotals,
+  formatTempoBreakdown,
   getExerciseSection,
   getPreviousExercisePerformance,
   getTrackingMode,
+  TENDON_PROTOCOL_BADGE_TONES,
 } from '../../utils/workoutStats';
 import { Badge } from '../../components/ui/Badge';
 import { RestTimerBar } from './RestTimerBar';
@@ -349,7 +352,11 @@ export function ActiveWorkoutView({
         : undefined;
     const mode = ex.trackingMode ?? 'reps';
     const targetDurationSec =
-      mode === 'time' ? 30 : mode === 'cardio' ? 300 : undefined;
+      mode === 'time'
+        ? (ex.defaultDurationSec ?? (ex.tendonProtocol === 'isometric' ? 45 : 30))
+        : mode === 'cardio'
+          ? (ex.defaultDurationSec ?? 300)
+          : undefined;
     const restSec = ex.defaultRestSec ?? (pickerTargetSection === 'main' ? 90 : 30);
 
     const newLog: WorkoutExerciseLog = {
@@ -359,6 +366,8 @@ export function ActiveWorkoutView({
       equipment: ex.equipment,
       section: pickerTargetSection,
       trackingMode: mode,
+      tendonProtocol: ex.tendonProtocol,
+      tempo: ex.defaultTempo,
       targetDurationSec,
       restSec,
       supersetGroup: supersetCode,
@@ -419,15 +428,18 @@ export function ActiveWorkoutView({
       const section = getExerciseSection(ex);
       const mode = getTrackingMode(ex);
       const restSec = ex.restSec ?? meta?.defaultRestSec ?? 90;
+      const tempo = ex.tempo ?? meta?.defaultTempo;
 
       if (mode === 'time') {
-        const dur = ex.targetDurationSec ?? ex.sets[0]?.durationSec ?? 30;
+        const dur =
+          ex.targetDurationSec ?? meta?.defaultDurationSec ?? ex.sets[0]?.durationSec ?? 30;
         return {
           exerciseId: ex.exerciseId,
           section,
           trackingMode: 'time',
           targetSets: Math.max(1, ex.sets.length),
           targetReps: `${dur}s`,
+          tempo,
           targetDurationSec: dur,
           restSec,
           supersetGroup: ex.supersetGroup,
@@ -436,7 +448,8 @@ export function ActiveWorkoutView({
       }
 
       if (mode === 'cardio') {
-        const dur = ex.targetDurationSec ?? ex.sets[0]?.durationSec ?? 300;
+        const dur =
+          ex.targetDurationSec ?? meta?.defaultDurationSec ?? ex.sets[0]?.durationSec ?? 300;
         return {
           exerciseId: ex.exerciseId,
           section,
@@ -458,6 +471,7 @@ export function ActiveWorkoutView({
         trackingMode: 'reps',
         targetSets: Math.max(1, ex.sets.length),
         targetReps: '8-12',
+        tempo,
         restSec,
         supersetGroup: ex.supersetGroup,
         notes: ex.notes,
@@ -623,6 +637,9 @@ export function ActiveWorkoutView({
 
               const meta = exerciseMap.get(exLog.exerciseId);
               const mode = getTrackingMode(exLog);
+              const protocol = exLog.tendonProtocol ?? meta?.tendonProtocol;
+              const tempo = exLog.tempo?.trim();
+              const tempoBreakdown = formatTempoBreakdown(tempo);
               const restSec = exLog.restSec ?? meta?.defaultRestSec ?? 60;
               const previous = getPreviousExercisePerformance(
                 completedSessions,
@@ -635,6 +652,8 @@ export function ActiveWorkoutView({
                 muscleGroup: 'Outro',
                 equipment: exLog.equipment,
                 defaultRestSec: 90,
+                tendonProtocol: protocol,
+                defaultTempo: tempo,
                 notes: exLog.notes,
                 createdAt: session.startedAt,
               };
@@ -651,7 +670,7 @@ export function ActiveWorkoutView({
                       className="flex-1 min-w-0 flex items-center justify-between gap-3 text-left"
                     >
                       <div className="min-w-0">
-                        <div className="flex items-center gap-2">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <p className="text-sm font-semibold text-[#F4F4F6] truncate">
                             {exLog.exerciseName}
                           </p>
@@ -659,6 +678,19 @@ export function ActiveWorkoutView({
                             <span className="text-[0.75rem] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30">
                               {exLog.supersetGroup}
                             </span>
+                          )}
+                          {protocol && (
+                            <Badge
+                              tone={TENDON_PROTOCOL_BADGE_TONES[protocol]}
+                              className="text-[0.6875rem] px-1.5 py-0"
+                            >
+                              {TENDON_PROTOCOL_SHORT_LABELS[protocol]}
+                            </Badge>
+                          )}
+                          {tempo && (
+                            <Badge tone="neutral" className="text-[0.6875rem] px-1.5 py-0">
+                              Cad. {tempo}
+                            </Badge>
                           )}
                         </div>
 
@@ -739,6 +771,26 @@ export function ActiveWorkoutView({
                           </button>
                         </div>
                       </div>
+
+                      {(tempo || (mode === 'time' && exLog.targetDurationSec)) && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#121216] border border-[#25252C] px-3 py-2 text-xs">
+                          {tempo && (
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="font-semibold text-[#F97316]">
+                                Cadência {tempo}
+                              </span>
+                              {tempoBreakdown && tempoBreakdown !== tempo && (
+                                <span className="text-[#D1D5DB]">{tempoBreakdown}</span>
+                              )}
+                            </div>
+                          )}
+                          {mode === 'time' && exLog.targetDurationSec && (
+                            <span className="font-medium text-[#38BDF8] tabular-nums">
+                              Alvo: {exLog.sets.length} × {exLog.targetDurationSec}s
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       {/* Cabeçalho da tabela de séries por modo */}
                       {mode === 'reps' && (
