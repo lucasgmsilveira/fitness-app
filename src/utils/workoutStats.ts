@@ -1,10 +1,25 @@
-import type { WorkoutExerciseLog, WorkoutSession } from '../db/types';
-import { getLocalDateString, parseLocalDate, shiftDateString } from './date';
+import type {
+  TrackingMode,
+  WorkoutExerciseLog,
+  WorkoutSection,
+  WorkoutSession,
+  WorkoutSet,
+} from '../db/types';
+import { formatDuration, getLocalDateString, parseLocalDate, shiftDateString } from './date';
 
 export interface SessionTotals {
   totalVolumeKg: number;
   totalReps: number;
   totalSets: number;
+}
+
+export interface SectionSummary {
+  warmupCompletedSets: number;
+  cooldownCompletedSets: number;
+  warmupDurationSec: number;
+  cooldownDurationSec: number;
+  hasWarmup: boolean;
+  hasCooldown: boolean;
 }
 
 export interface RecentPR {
@@ -28,12 +43,83 @@ export interface WeeklyFrequencyPoint {
   count: number;
 }
 
+export function getExerciseSection(ex: { section?: WorkoutSection }): WorkoutSection {
+  return ex.section ?? 'main';
+}
+
+export function isMainSection(ex: { section?: WorkoutSection }): boolean {
+  return getExerciseSection(ex) === 'main';
+}
+
+export function getTrackingMode(ex: { trackingMode?: TrackingMode }): TrackingMode {
+  return ex.trackingMode ?? 'reps';
+}
+
+export function formatSetSummary(set: WorkoutSet, mode: TrackingMode = 'reps'): string {
+  if (mode === 'time') {
+    const duration = formatDuration(set.durationSec ?? 0);
+    return set.weightKg != null && set.weightKg > 0
+      ? `${set.weightKg}kg · ${duration}`
+      : duration;
+  }
+
+  if (mode === 'cardio') {
+    const parts: string[] = [formatDuration(set.durationSec ?? 0)];
+    if (set.speedKmh != null && set.speedKmh > 0) {
+      parts.push(`${set.speedKmh} km/h`);
+    }
+    if (set.inclinePct != null && set.inclinePct > 0) {
+      parts.push(`${set.inclinePct}%`);
+    }
+    return parts.join(' · ');
+  }
+
+  const w = set.weightKg != null ? `${set.weightKg}kg` : 'PC';
+  const r = set.reps != null ? `${set.reps}` : '-';
+  return `${w}×${r}`;
+}
+
+export function computeSectionSummary(exercises: WorkoutExerciseLog[]): SectionSummary {
+  let warmupCompletedSets = 0;
+  let cooldownCompletedSets = 0;
+  let warmupDurationSec = 0;
+  let cooldownDurationSec = 0;
+
+  for (const ex of exercises) {
+    const section = getExerciseSection(ex);
+    if (section === 'main') continue;
+
+    for (const set of ex.sets) {
+      if (!set.completed) continue;
+      const duration = set.durationSec && set.durationSec > 0 ? set.durationSec : 0;
+      if (section === 'warmup') {
+        warmupCompletedSets += 1;
+        warmupDurationSec += duration;
+      } else {
+        cooldownCompletedSets += 1;
+        cooldownDurationSec += duration;
+      }
+    }
+  }
+
+  return {
+    warmupCompletedSets,
+    cooldownCompletedSets,
+    warmupDurationSec,
+    cooldownDurationSec,
+    hasWarmup: warmupCompletedSets > 0,
+    hasCooldown: cooldownCompletedSets > 0,
+  };
+}
+
 export function computeSessionTotals(exercises: WorkoutExerciseLog[]): SessionTotals {
   let totalVolumeKg = 0;
   let totalReps = 0;
   let totalSets = 0;
 
   for (const ex of exercises) {
+    if (!isMainSection(ex)) continue;
+
     for (const set of ex.sets) {
       if (!set.completed) continue;
       totalSets += 1;
@@ -60,6 +146,8 @@ export function computeRecentPRs(sessions: WorkoutSession[], limit = 4): RecentP
 
   for (const session of completed) {
     for (const ex of session.exercises) {
+      if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
+
       for (const set of ex.sets) {
         if (!set.completed || !set.weightKg || set.weightKg <= 0) continue;
         const reps = set.reps ?? 0;
@@ -99,6 +187,7 @@ export function getExerciseProgressSeries(
   for (const session of completed) {
     for (const ex of session.exercises) {
       if (ex.exerciseId !== exerciseId) continue;
+      if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
 
       let sessionMax = 0;
       let sessionVol = 0;
@@ -145,23 +234,26 @@ export function getExerciseProgressSeries(
 
 export function getPreviousExercisePerformance(
   sessions: WorkoutSession[],
-  exerciseId: string
+  exerciseId: string,
+  section?: WorkoutSection
 ): { date: string; summary: string } | null {
   const completed = sessions
     .filter((s) => s.status === 'completed')
     .sort((a, b) => b.date.localeCompare(a.date) || b.startedAt.localeCompare(a.startedAt));
 
   for (const session of completed) {
-    const match = session.exercises.find((e) => e.exerciseId === exerciseId);
+    const match = session.exercises.find(
+      (e) =>
+        e.exerciseId === exerciseId &&
+        (section === undefined || getExerciseSection(e) === section) &&
+        e.sets.some((s) => s.completed)
+    );
     if (!match) continue;
     const doneSets = match.sets.filter((s) => s.completed);
     if (doneSets.length === 0) continue;
 
-    const parts = doneSets.slice(0, 4).map((s) => {
-      const w = s.weightKg != null ? `${s.weightKg}kg` : 'PC';
-      const r = s.reps != null ? `${s.reps}` : '-';
-      return `${w}×${r}`;
-    });
+    const mode = getTrackingMode(match);
+    const parts = doneSets.slice(0, 4).map((s) => formatSetSummary(s, mode));
     const extra = doneSets.length > 4 ? ` (+${doneSets.length - 4})` : '';
     return {
       date: session.date,

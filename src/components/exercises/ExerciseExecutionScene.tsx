@@ -1190,6 +1190,53 @@ function renderSideApparatus(
         </g>
       );
     }
+    case 'treadmill': {
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          {/* Base no chão y=190 e deck inclinado */}
+          <polygon points="94,185 224,181 224,190 94,190" fill="#1B1F2A" />
+          <polygon points="90,180 218,174 222,180 92,185" fill="#252B3B" />
+          {/* Carenagem frontal do motor */}
+          <path d="M 202 170 L 224 173 L 226 190 L 200 190 Z" fill="#1B1F2A" />
+          {/* Coluna inclinada do painel e corrimão */}
+          <line x1="215" y1="175" x2="200" y2="78" stroke="#252B3B" strokeWidth="7" strokeLinecap="round" />
+          <line x1="215" y1="175" x2="200" y2="78" stroke="#394052" strokeWidth="1.4" strokeLinecap="round" />
+          <line x1="203" y1="98" x2="174" y2="104" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          {/* Console / visor */}
+          <path d="M 190 73 L 214 82 L 210 88 L 186 79 Z" fill="#252B3B" />
+          <line x1="193" y1="75" x2="209" y2="81" stroke="#475569" strokeWidth="2.2" strokeLinecap="round" />
+        </g>
+      );
+    }
+    case 'stationary-bike': {
+      const px = cfg.pivotX ?? 152;
+      const py = cfg.pivotY ?? 164;
+      const sx = cfg.seatX ?? pose.hip.x;
+      const sy = cfg.seatY ?? pose.hip.y + 4;
+      const hx = cfg.anchorX ?? pose.nearHand.x;
+      const hy = cfg.anchorY ?? pose.nearHand.y + 2;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          {/* Base no chão y=190 */}
+          <rect x="108" y="185" width="96" height="5" rx="2.5" fill="#1B1F2A" />
+          {/* Estrutura principal, canote do selim e coluna do guidão */}
+          <line x1="126" y1="185" x2={px} y2={py} stroke="#252B3B" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1={px} y1={py} x2="188" y2="185" stroke="#252B3B" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1={px} y1={py} x2={sx} y2={sy + 4} stroke="#394052" strokeWidth="4.5" strokeLinecap="round" />
+          <line x1="182" y1="174" x2={hx - 4} y2={hy + 3} stroke="#252B3B" strokeWidth="5.5" strokeLinecap="round" />
+          <line x1={hx - 4} y1={hy + 3} x2={hx + 2} y2={hy} stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          {/* Selim sob o quadril */}
+          <rect x={sx - 11} y={sy} width="22" height="6" rx="3" fill="#252B3B" />
+          {/* Roda de inércia / pedivela central discreta */}
+          <circle cx={px + 22} cy={py - 4} r="14" fill="#1B1F2A" stroke="#394052" strokeWidth="1.6" />
+          <circle cx={px} cy={py} r="7" fill="#252B3B" stroke="#475569" strokeWidth="1.3" />
+          <line x1={px} y1={py} x2={pose.farFoot.x} y2={pose.farFoot.y} stroke="#394052" strokeWidth="2.6" strokeLinecap="round" />
+          <line x1={px} y1={py} x2={pose.nearFoot.x} y2={pose.nearFoot.y} stroke="#475569" strokeWidth="3" strokeLinecap="round" />
+          <rect x={pose.farFoot.x - 5} y={pose.farFoot.y + 1} width="10" height="3.5" rx="1.5" fill="#394052" />
+          <rect x={pose.nearFoot.x - 5} y={pose.nearFoot.y + 1} width="10" height="3.5" rx="1.5" fill="#475569" />
+        </g>
+      );
+    }
     default: {
       const _exhaustive: never = preset;
       return _exhaustive;
@@ -1731,6 +1778,44 @@ function renderFrontApparatus(
           <rect x="156" y={by} width="34" height={Math.max(6, 190 - by)} rx="3" fill="#334155" />
           <rect x={rx} y="78" width="8" height="112" rx="3" fill="#1B1F2A" />
           <line x1={rx} y1="78" x2={rx + 14} y2="78" stroke="#64748B" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      );
+    }
+    case 'treadmill': {
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          {/* Base no chão y=190 e deck sob os pés */}
+          <rect x="120" y="182" width="80" height="8" rx="3" fill="#1B1F2A" />
+          <rect x="124" y="177" width="72" height="6" rx="2.5" fill="#252B3B" />
+          {/* Colunas laterais, corrimãos frontais e barra do console (abaixo do rosto/peito) */}
+          <rect x="108" y="88" width="9" height="102" rx="3.5" fill="#1B1F2A" />
+          <rect x="203" y="88" width="9" height="102" rx="3.5" fill="#1B1F2A" />
+          <line x1="112" y1="98" x2="128" y2="104" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          <line x1="208" y1="98" x2="192" y2="104" stroke="#475569" strokeWidth="4" strokeLinecap="round" />
+          <rect x="114" y="88" width="92" height="7" rx="3" fill="#252B3B" />
+        </g>
+      );
+    }
+    case 'stationary-bike': {
+      const hipMidFront = midPoint(pose.leftHip, pose.rightHip);
+      const barY = (pose.leftHand.y + pose.rightHand.y) / 2 + 2;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          {/* Base estabilizadora no chão y=190 */}
+          <rect x="122" y="185" width="76" height="5" rx="2.5" fill="#1B1F2A" />
+          {/* Quadro central e carenagem discreta da roda */}
+          <rect x="153" y="114" width="14" height="72" rx="4" fill="#1B1F2A" />
+          <rect x="155" y="142" width="10" height="36" rx="4" fill="#252B3B" />
+          {/* Selim sob o quadril */}
+          <rect x="145" y={hipMidFront.y + 1} width="30" height="7" rx="3.5" fill="#252B3B" />
+          {/* Pedais acompanhando os pés */}
+          <line x1="160" y1="164" x2={pose.leftFoot.x} y2={pose.leftFoot.y + 2} stroke="#475569" strokeWidth="2.6" strokeLinecap="round" />
+          <line x1="160" y1="164" x2={pose.rightFoot.x} y2={pose.rightFoot.y + 2} stroke="#475569" strokeWidth="2.6" strokeLinecap="round" />
+          <rect x={pose.leftFoot.x - 7} y={pose.leftFoot.y + 1} width="14" height="4" rx="2" fill="#475569" />
+          <rect x={pose.rightFoot.x - 7} y={pose.rightFoot.y + 1} width="14" height="4" rx="2" fill="#475569" />
+          {/* Guidão e visor central discreto sob as mãos */}
+          <rect x="152" y={barY - 11} width="16" height="9" rx="2.5" fill="#252B3B" />
+          <line x1={pose.leftHand.x - 5} y1={barY} x2={pose.rightHand.x + 5} y2={barY} stroke="#475569" strokeWidth="4.2" strokeLinecap="round" />
         </g>
       );
     }
@@ -2495,7 +2580,7 @@ export function ExerciseExecutionScene({
           {drawHand('right', pose.rightElbow, pose.rightHand)}
         </>}
         {/* Tronco frontal anatômico (pelve alinhada em y≈52 para preservar proporção das pernas) */}
-        {viewSpec.endOn && !proneOverhead ? (
+        {viewSpec.endOn && !overhead ? (
           <ellipse cx={shoulderMid.x} cy={(shoulderMid.y + hipMid.y) / 2} rx="21"
             ry={9 + Math.abs(hipMid.y - shoulderMid.y) / 2} fill="#4C586E" stroke="#8D99AA" strokeWidth="1.2" />
         ) : <g transform={torsoTransform}>

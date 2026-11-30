@@ -2,6 +2,8 @@ import type { GymLogDB } from './database';
 import type { BackupPayload } from './types';
 import { getLocalDateString } from '../utils/date';
 
+export const CURRENT_BACKUP_SCHEMA_VERSION = 2 as const;
+
 export interface BackupSummary {
   exportedAt: string;
   exercisesCount: number;
@@ -15,6 +17,50 @@ export interface BackupSummary {
 export type BackupParseResult =
   | { ok: true; payload: BackupPayload; summary: BackupSummary }
   | { ok: false; error: string };
+
+export function normalizeBackupPayload(candidate: BackupPayload): BackupPayload {
+  const data = candidate.data;
+  return {
+    ...candidate,
+    exportedAt:
+      typeof candidate.exportedAt === 'string'
+        ? candidate.exportedAt
+        : new Date().toISOString(),
+    data: {
+      ...data,
+      exercises: (data.exercises ?? []).map((ex) => ({
+        ...ex,
+        trackingMode: ex.trackingMode ?? 'reps',
+      })),
+      routines: (data.routines ?? []).map((rt) => ({
+        ...rt,
+        exercises: (rt.exercises ?? []).map((item) => ({
+          ...item,
+          section: item.section ?? 'main',
+          trackingMode: item.trackingMode ?? 'reps',
+        })),
+      })),
+      workoutSessions: (data.workoutSessions ?? []).map((ws) => ({
+        ...ws,
+        exercises: (ws.exercises ?? []).map((ex) => ({
+          ...ex,
+          section: ex.section ?? 'main',
+          trackingMode: ex.trackingMode ?? 'reps',
+          sets: (ex.sets ?? []).map((s) => ({
+            ...s,
+            durationSec: s.durationSec ?? null,
+            speedKmh: s.speedKmh ?? null,
+            inclinePct: s.inclinePct ?? null,
+          })),
+        })),
+      })),
+      foods: [...(data.foods ?? [])],
+      mealEntries: [...(data.mealEntries ?? [])],
+      nutritionGoals: [...(data.nutritionGoals ?? [])],
+      dailyCheckins: [...(data.dailyCheckins ?? [])],
+    },
+  };
+}
 
 export async function exportBackup(db: GymLogDB): Promise<BackupPayload> {
   const [
@@ -40,7 +86,7 @@ export async function exportBackup(db: GymLogDB): Promise<BackupPayload> {
 
   return {
     app: 'gymlog-pwa',
-    schemaVersion: 1,
+    schemaVersion: CURRENT_BACKUP_SCHEMA_VERSION,
     exportedAt,
     data: {
       exercises,
@@ -91,7 +137,7 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     };
   }
 
-  if (candidate.schemaVersion !== 1) {
+  if (candidate.schemaVersion !== 1 && candidate.schemaVersion !== 2) {
     return {
       ok: false,
       error: `Versão de backup não suportada: ${String(candidate.schemaVersion)}.`,
@@ -122,10 +168,9 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
     }
   }
 
-  const payload = candidate as unknown as BackupPayload;
+  const payload = normalizeBackupPayload(candidate as unknown as BackupPayload);
   const summary: BackupSummary = {
-    exportedAt:
-      typeof payload.exportedAt === 'string' ? payload.exportedAt : new Date().toISOString(),
+    exportedAt: payload.exportedAt,
     exercisesCount: payload.data.exercises.length,
     routinesCount: payload.data.routines.length,
     workoutSessionsCount: payload.data.workoutSessions.length,
@@ -138,6 +183,8 @@ export function parseAndValidateBackup(rawJson: string): BackupParseResult {
 }
 
 export async function restoreBackup(db: GymLogDB, payload: BackupPayload): Promise<void> {
+  const normalized = normalizeBackupPayload(payload);
+
   await db.transaction(
     'rw',
     [
@@ -161,7 +208,7 @@ export async function restoreBackup(db: GymLogDB, payload: BackupPayload): Promi
         db.dailyCheckins.clear(),
       ]);
 
-      const { data } = payload;
+      const { data } = normalized;
       if (data.exercises.length) await db.exercises.bulkPut(data.exercises);
       if (data.routines.length) await db.routines.bulkPut(data.routines);
       if (data.workoutSessions.length) await db.workoutSessions.bulkPut(data.workoutSessions);

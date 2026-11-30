@@ -135,6 +135,14 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
     expect(EXERCISE_GUIDES['ex-curl-up-mcgill']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-gato-camelo']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-agach-goblet']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-esteira-caminhada']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-bicicleta-ergometrica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-mobilidade-ombros-dinamica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-rotacao-toracica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-mobilidade-quadril-dinamica']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-alongamento-peitoral']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-alongamento-posteriores-deitado']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-alongamento-gluteo-deitado']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-remada-convergente-unilateral']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-triceps-testa-halter']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-cadeira-adutora']).toBeDefined();
@@ -143,6 +151,14 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
     expect(EXERCISE_ANIMATIONS['ex-curl-up-mcgill']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-gato-camelo']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-agach-goblet']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-esteira-caminhada']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-bicicleta-ergometrica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-mobilidade-ombros-dinamica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-rotacao-toracica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-mobilidade-quadril-dinamica']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-alongamento-peitoral']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-alongamento-posteriores-deitado']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-alongamento-gluteo-deitado']).toBeDefined();
 
     const svgMappedMuscles = new Set([
       ...FRONT_MUSCLE_PATHS.map((g) => g.id),
@@ -367,6 +383,7 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
       'src/data/animations/chestBackExtra.ts',
       'src/data/animations/shouldersCoreMobilityExtra.ts',
       'src/data/animations/legsExtra.ts',
+      'src/data/animations/warmupCooldown.ts',
       'src/components/exercises/MuscleAnatomyDiagram.tsx',
       'src/components/exercises/ExerciseExecutionScene.tsx',
       'src/components/exercises/ExerciseVisualGuideModal.tsx',

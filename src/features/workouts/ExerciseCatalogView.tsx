@@ -1,7 +1,14 @@
 import { useMemo, useState } from 'react';
 import { Eye, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
-import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../db/types';
+import {
+  MUSCLE_GROUPS,
+  TRACKING_MODES,
+  TRACKING_MODE_LABELS,
+  type Exercise,
+  type MuscleGroup,
+  type TrackingMode,
+} from '../../db/types';
 import { getExerciseGuide } from '../../data/exerciseGuides';
 import { MUSCLE_DEFINITIONS } from '../../data/muscleAnatomy';
 import { Card } from '../../components/ui/Card';
@@ -26,6 +33,7 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
   const [muscleGroup, setMuscleGroup] = useState<MuscleGroup>('Peito');
   const [equipment, setEquipment] = useState('');
   const [restSec, setRestSec] = useState(90);
+  const [trackingMode, setTrackingMode] = useState<TrackingMode>('reps');
   const [notes, setNotes] = useState('');
 
   const filtered = useMemo(() => {
@@ -44,6 +52,7 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
     setMuscleGroup('Peito');
     setEquipment('Halteres');
     setRestSec(90);
+    setTrackingMode('reps');
     setNotes('');
     setModalOpen(true);
   }
@@ -54,6 +63,7 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
     setMuscleGroup(ex.muscleGroup);
     setEquipment(ex.equipment);
     setRestSec(ex.defaultRestSec);
+    setTrackingMode(ex.trackingMode ?? 'reps');
     setNotes(ex.notes ?? '');
     setModalOpen(true);
   }
@@ -67,6 +77,7 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
       muscleGroup,
       equipment: equipment.trim() || 'Outro',
       defaultRestSec: Math.max(15, Number(restSec) || 90),
+      trackingMode,
       notes: notes.trim() || undefined,
       isCustom: editing?.isCustom ?? true,
       createdAt: editing?.createdAt ?? new Date().toISOString(),
@@ -131,6 +142,11 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
                 <div className="flex items-center gap-2 flex-wrap">
                   <p className="text-sm font-semibold text-[#F4F4F6] truncate">{ex.name}</p>
                   <Badge>{ex.muscleGroup}</Badge>
+                  {ex.trackingMode && ex.trackingMode !== 'reps' && (
+                    <Badge tone={ex.trackingMode === 'time' ? 'blue' : 'lime'}>
+                      {ex.trackingMode === 'time' ? 'Tempo' : 'Cardio'}
+                    </Badge>
+                  )}
                 </div>
                 <p className="text-xs text-[#9CA3AF] mt-0.5">
                   {ex.equipment} · Descanso padrão {ex.defaultRestSec}s
@@ -236,16 +252,32 @@ export function ExerciseCatalogView({ exercises }: ExerciseCatalogViewProps) {
               />
             </div>
           </div>
-          <div>
-            <label className="block text-xs text-[#9CA3AF] mb-1">Descanso padrão (s)</label>
-            <input
-              type="number"
-              min={15}
-              max={600}
-              value={restSec}
-              onChange={(e) => setRestSec(Number(e.target.value))}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">Modo de registro</label>
+              <select
+                value={trackingMode}
+                onChange={(e) => setTrackingMode(e.target.value as TrackingMode)}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              >
+                {TRACKING_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {TRACKING_MODE_LABELS[mode]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">Descanso padrão (s)</label>
+              <input
+                type="number"
+                min={15}
+                max={600}
+                value={restSec}
+                onChange={(e) => setRestSec(Number(e.target.value))}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              />
+            </div>
           </div>
           <div>
             <label className="block text-xs text-[#9CA3AF] mb-1">Notas técnicas (opcional)</label>

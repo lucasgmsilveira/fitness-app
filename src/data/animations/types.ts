@@ -63,7 +63,9 @@ export type ApparatusPreset =
   | 'pullup-bar'
   | 'dip-machine'
   | 'step-box'
-  | 'single-calf-step';
+  | 'single-calf-step'
+  | 'treadmill'
+  | 'stationary-bike';
 
 export type LoadStyle =
   | 'none'

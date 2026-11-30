@@ -21,7 +21,9 @@ import { sumNutritionEntries } from '../../utils/nutritionMath';
 import {
   computeRecentPRs,
   getExerciseProgressSeries,
+  getTrackingMode,
   getWeeklyWorkoutFrequency,
+  isMainSection,
 } from '../../utils/workoutStats';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card } from '../../components/ui/Card';
@@ -79,6 +81,7 @@ export function DashboardPage({
     const ids = new Set<string>();
     for (const s of completedSessions) {
       for (const ex of s.exercises) {
+        if (!isMainSection(ex) || getTrackingMode(ex) === 'cardio') continue;
         if (ex.sets.some((set) => set.completed && (set.weightKg ?? 0) > 0)) {
           ids.add(ex.exerciseId);
         }

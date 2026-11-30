@@ -1,9 +1,25 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Eye, Plus, Search } from 'lucide-react';
 import { db } from '../../db/database';
-import { MUSCLE_GROUPS, type Exercise, type MuscleGroup } from '../../db/types';
+import {
+  MUSCLE_GROUPS,
+  TRACKING_MODES,
+  TRACKING_MODE_LABELS,
+  WORKOUT_SECTIONS,
+  type Exercise,
+  type MuscleGroup,
+  type TrackingMode,
+  type WorkoutSection,
+} from '../../db/types';
 import { Modal } from '../../components/ui/Modal';
+import { Badge } from '../../components/ui/Badge';
 import { ExerciseVisualGuideModal } from '../../components/exercises/ExerciseVisualGuideModal';
+
+const PICKER_SECTION_LABELS: Record<WorkoutSection, string> = {
+  warmup: 'Aquecimento',
+  main: 'Principal',
+  cooldown: 'Volta à Calma',
+};
 
 interface ExercisePickerModalProps {
   open: boolean;
@@ -11,6 +27,11 @@ interface ExercisePickerModalProps {
   exercises: Exercise[];
   onSelect: (exercise: Exercise) => void;
   title?: string;
+  defaultGroupFilter?: MuscleGroup | 'Todos';
+  sectionSelector?: {
+    value: WorkoutSection;
+    onChange: (section: WorkoutSection) => void;
+  };
 }
 
 export function ExercisePickerModal({
@@ -19,9 +40,11 @@ export function ExercisePickerModal({
   exercises,
   onSelect,
   title = 'Selecionar Exercício',
+  defaultGroupFilter = 'Todos',
+  sectionSelector,
 }: ExercisePickerModalProps) {
   const [query, setQuery] = useState('');
-  const [groupFilter, setGroupFilter] = useState<MuscleGroup | 'Todos'>('Todos');
+  const [groupFilter, setGroupFilter] = useState<MuscleGroup | 'Todos'>(defaultGroupFilter);
   const [showCreate, setShowCreate] = useState(false);
   const [guideExercise, setGuideExercise] = useState<Exercise | null>(null);
 
@@ -29,6 +52,18 @@ export function ExercisePickerModal({
   const [newGroup, setNewGroup] = useState<MuscleGroup>('Peito');
   const [newEquip, setNewEquip] = useState('Halteres');
   const [newRest, setNewRest] = useState(90);
+  const [newTrackingMode, setNewTrackingMode] = useState<TrackingMode>('reps');
+
+  useEffect(() => {
+    if (!open) return;
+    setQuery('');
+    setShowCreate(false);
+  }, [open]);
+
+  useEffect(() => {
+    if (!open) return;
+    setGroupFilter(defaultGroupFilter);
+  }, [open, defaultGroupFilter]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -52,11 +87,13 @@ export function ExercisePickerModal({
       muscleGroup: newGroup,
       equipment: newEquip.trim() || 'Outro',
       defaultRestSec: Math.max(15, Number(newRest) || 90),
+      trackingMode: newTrackingMode,
       isCustom: true,
       createdAt: new Date().toISOString(),
     };
     await db.exercises.put(item);
     setNewName('');
+    setNewTrackingMode('reps');
     setShowCreate(false);
     onSelect(item);
     onClose();
@@ -66,6 +103,28 @@ export function ExercisePickerModal({
     <Modal open={open} onClose={onClose} title={title}>
       {!showCreate ? (
         <div className="space-y-3">
+          {sectionSelector && (
+            <div className="space-y-1">
+              <p className="text-[0.75rem] text-[#9CA3AF]">Adicionar em qual bloco?</p>
+              <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[#1E1E24] border border-[#2C2C35]">
+                {WORKOUT_SECTIONS.map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    onClick={() => sectionSelector.onChange(sec)}
+                    className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition-colors ${
+                      sectionSelector.value === sec
+                        ? 'bg-[#2C2C36] text-[#F4F4F6]'
+                        : 'text-[#9CA3AF] hover:text-[#F4F4F6]'
+                    }`}
+                  >
+                    {PICKER_SECTION_LABELS[sec]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="flex items-center gap-2">
             <div className="relative flex-1">
               <Search className="w-4 h-4 text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2" />
@@ -119,7 +178,17 @@ export function ExercisePickerModal({
                   className="flex-1 min-w-0 text-left px-3.5 py-2.5 flex items-center justify-between gap-2"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-[#F4F4F6] truncate">{ex.name}</p>
+                    <div className="flex items-center gap-1.5">
+                      <p className="text-sm font-medium text-[#F4F4F6] truncate">{ex.name}</p>
+                      {ex.trackingMode && ex.trackingMode !== 'reps' && (
+                        <Badge
+                          tone={ex.trackingMode === 'time' ? 'blue' : 'lime'}
+                          className="text-[0.6875rem] px-1.5 py-0 shrink-0"
+                        >
+                          {ex.trackingMode === 'time' ? 'Tempo' : 'Cardio'}
+                        </Badge>
+                      )}
+                    </div>
                     <p className="text-[0.8125rem] text-[#9CA3AF]">
                       {ex.muscleGroup} · {ex.equipment} · {ex.defaultRestSec}s
                     </p>
@@ -183,16 +252,32 @@ export function ExercisePickerModal({
               />
             </div>
           </div>
-          <div>
-            <label className="block text-xs text-[#9CA3AF] mb-1">Descanso padrão (segundos)</label>
-            <input
-              type="number"
-              min={15}
-              max={600}
-              value={newRest}
-              onChange={(e) => setNewRest(Number(e.target.value))}
-              className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
-            />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">Modo de registro</label>
+              <select
+                value={newTrackingMode}
+                onChange={(e) => setNewTrackingMode(e.target.value as TrackingMode)}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              >
+                {TRACKING_MODES.map((mode) => (
+                  <option key={mode} value={mode}>
+                    {TRACKING_MODE_LABELS[mode]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs text-[#9CA3AF] mb-1">Descanso padrão (s)</label>
+              <input
+                type="number"
+                min={15}
+                max={600}
+                value={newRest}
+                onChange={(e) => setNewRest(Number(e.target.value))}
+                className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
+              />
+            </div>
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button

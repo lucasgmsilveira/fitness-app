@@ -32,6 +32,45 @@ export class GymLogDB extends Dexie {
       dailyCheckins: 'date',
       appMeta: 'key',
     });
+
+    this.version(2)
+      .stores({})
+      .upgrade(async (tx) => {
+        await Promise.all([
+          tx
+            .table<Exercise>('exercises')
+            .toCollection()
+            .modify((ex) => {
+              ex.trackingMode = ex.trackingMode ?? 'reps';
+            }),
+          tx
+            .table<Routine>('routines')
+            .toCollection()
+            .modify((rt) => {
+              rt.exercises = (rt.exercises ?? []).map((item) => ({
+                ...item,
+                section: item.section ?? 'main',
+                trackingMode: item.trackingMode ?? 'reps',
+              }));
+            }),
+          tx
+            .table<WorkoutSession>('workoutSessions')
+            .toCollection()
+            .modify((ws) => {
+              ws.exercises = (ws.exercises ?? []).map((ex) => ({
+                ...ex,
+                section: ex.section ?? 'main',
+                trackingMode: ex.trackingMode ?? 'reps',
+                sets: (ex.sets ?? []).map((s) => ({
+                  ...s,
+                  durationSec: s.durationSec ?? null,
+                  speedKmh: s.speedKmh ?? null,
+                  inclinePct: s.inclinePct ?? null,
+                })),
+              }));
+            }),
+        ]);
+      });
   }
 }
 

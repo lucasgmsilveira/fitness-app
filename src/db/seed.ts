@@ -1,19 +1,20 @@
 import type { GymLogDB } from './database';
-import type { Exercise, FoodItem, NutritionGoal, Routine } from './types';
+import type { Exercise, FoodItem, NutritionGoal, Routine, RoutineExercise } from './types';
 import { INITIAL_FOODS, SEED_TIMESTAMP_V1 } from '../data/foodCatalog';
 
 export { INITIAL_FOODS, SEED_TIMESTAMP_V1 };
-export const CURRENT_SEED_VERSION = '6';
+export const CURRENT_SEED_VERSION = '7';
 export const SEED_TIMESTAMP_V4 = '2026-11-23T20:15:00.000Z';
 export const SEED_TIMESTAMP_V6 = '2026-11-29T22:00:00.000Z';
+export const SEED_TIMESTAMP_V7 = '2026-11-30T09:00:00.000Z';
 
 export const INITIAL_EXERCISES: Exercise[] = [
   // Core e estabilidade
-  { id: 'ex-prancha', name: 'Prancha Isométrica', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Manter pelve neutra, glúteos ativos e respiração diafragmática controlada.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-prancha', name: 'Prancha Isométrica', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, trackingMode: 'time', notes: 'Manter pelve neutra, glúteos ativos e respiração diafragmática controlada.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-dead-bug', name: 'Dead Bug', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Lombar totalmente apoiada no solo durante toda a execução; interromper extensão antes de arquear.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-bird-dog', name: 'Bird-Dog', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Extensão controlada sem rodar o quadril nem elevar a perna acima da linha do tronco.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-pallof-press', name: 'Pallof Press na Polia', muscleGroup: 'Core', equipment: 'Polia', defaultRestSec: 60, notes: 'Estabilidade anti-rotação com tronco firme, glúteos ativos e ombros nivelados.', createdAt: SEED_TIMESTAMP_V1 },
-  { id: 'ex-prancha-lateral', name: 'Prancha Lateral', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Estabilidade anti-flexão lateral; flexionar joelhos se precisar reduzir a alavanca.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-prancha-lateral', name: 'Prancha Lateral', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, trackingMode: 'time', notes: 'Estabilidade anti-flexão lateral; flexionar joelhos se precisar reduzir a alavanca.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-curl-up-mcgill', name: 'Curl-Up de McGill', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Mãos sob a lombar para preservar a curvatura neutra; elevar apenas cabeça e escápulas sem flexionar a coluna.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-caminhada-unilateral', name: 'Caminhada Unilateral (Suitcase Carry)', muscleGroup: 'Core', equipment: 'Halteres', defaultRestSec: 60, notes: 'Carga em apenas uma mão; manter ombros nivelados e tronco vertical sem inclinação lateral.', createdAt: SEED_TIMESTAMP_V6 },
 
@@ -62,7 +63,7 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'ex-rosca-inversa-halter', name: 'Rosca Inversa com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Pegada pronada direciona o estímulo para o braquiorradial e extensores do antebraço; punhos alinhados.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-flexao-punho-halter', name: 'Flexão de Punho com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 45, notes: 'Antebraços apoiados nas coxas ou banco com palmas para cima; mover apenas os punhos em amplitude confortável.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-extensao-punho-halter', name: 'Extensão de Punho com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 45, notes: 'Antebraços apoiados com palmas para baixo; subir o dorso das mãos com carga leve e sem trancos.', createdAt: SEED_TIMESTAMP_V6 },
-  { id: 'ex-suspensao-barra', name: 'Suspensão na Barra (Dead Hang)', muscleGroup: 'Braços', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Sustentar a pegada firme com ombros encaixados (sem soltar totalmente as escápulas) fortalecendo antebraços e mãos.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-suspensao-barra', name: 'Suspensão na Barra (Dead Hang)', muscleGroup: 'Braços', equipment: 'Peso corporal', defaultRestSec: 60, trackingMode: 'time', notes: 'Sustentar a pegada firme com ombros encaixados (sem soltar totalmente as escápulas) fortalecendo antebraços e mãos.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-triceps-polia', name: 'Tríceps Corda na Polia', muscleGroup: 'Braços', equipment: 'Polia', defaultRestSec: 60, notes: 'Pegada neutra suave para cotovelos; cotovelos fixos ao lado do tronco e abdômen firme.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-triceps-testa-halter', name: 'Tríceps Testa com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Deitado no banco reto com pés firmes (estabilidade total da coluna); cotovelos apontados para cima sem abrir demais.', createdAt: SEED_TIMESTAMP_V4 },
   { id: 'ex-triceps-frances-halter', name: 'Tríceps Francês Sentado', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Sentado com encosto para estabilizar a coluna; descer apenas até amplitude confortável para ombros e cotovelos.', createdAt: SEED_TIMESTAMP_V1 },
@@ -90,8 +91,139 @@ export const INITIAL_EXERCISES: Exercise[] = [
 
   // Cardio e Mobilidade
   { id: 'ex-gato-camelo', name: 'Mobilidade Gato-Camelo (Suave)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Ciclo lento e confortável sem forçar extremos de amplitude; lubrificação articular para aquecimento.', createdAt: SEED_TIMESTAMP_V6 },
-  { id: 'ex-alongamento-flexor-quadril', name: 'Mobilidade de Flexor de Quadril', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Base semiajoelhada com retroversão pélvica suave (glúteo contraído) para alongar o quadril sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-alongamento-flexor-quadril', name: 'Mobilidade de Flexor de Quadril', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 45, trackingMode: 'time', notes: 'Base semiajoelhada com retroversão pélvica suave (glúteo contraído) para alongar o quadril sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-esteira-caminhada', name: 'Esteira (Caminhada / Inclinada)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Esteira', defaultRestSec: 30, trackingMode: 'cardio', notes: 'Passada fluida e postura ereta com coluna neutra; inclinação leve sem segurar firme no apoio.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-bicicleta-ergometrica', name: 'Bicicleta Ergométrica', muscleGroup: 'Cardio/Mobilidade', equipment: 'Bicicleta Ergométrica', defaultRestSec: 30, trackingMode: 'cardio', notes: 'Ajustar a altura do selim para leve flexão do joelho no fundo e manter tronco neutro sem arredondar a região lombar.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-mobilidade-ombros-dinamica', name: 'Mobilidade Dinâmica de Ombros', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'reps', notes: 'Círculos amplos e escápulas móveis com costelas encaixadas e tronco estável.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-rotacao-toracica', name: 'Rotação Torácica em 4 Apoios', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'reps', notes: 'Rodar a parte alta das costas acompanhando com o olhar, mantendo pelve e lombar estáveis.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-mobilidade-quadril-dinamica', name: 'Mobilidade Dinâmica de Quadril (Em Pé)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'reps', notes: 'Apoio estável na parede ou barra e balanço controlado no quadril sem compensar com a lombar.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-alongamento-peitoral', name: 'Alongamento de Peitoral na Parede', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Antebraço apoiado a ~90°; abertura suave sem compensar girando a lombar.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-alongamento-posteriores-deitado', name: 'Alongamento de Posteriores Deitado', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Deitado de costas com lombar apoiada no colchonete, mantendo joelho levemente destravado e sem forçar flexão lombar.', createdAt: SEED_TIMESTAMP_V7 },
+  { id: 'ex-alongamento-gluteo-deitado', name: 'Alongamento de Glúteo Deitado (Figura 4)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 30, trackingMode: 'time', notes: 'Costas totalmente apoiadas no solo e puxada suave da coxa sem tirar o sacro do chão.', createdAt: SEED_TIMESTAMP_V7 },
 ];
+
+export const WARMUP_TEMPLATES: Record<'upper' | 'lower', RoutineExercise[]> = {
+  upper: [
+    {
+      exerciseId: 'ex-esteira-caminhada',
+      section: 'warmup',
+      trackingMode: 'cardio',
+      targetSets: 1,
+      targetReps: '5 min',
+      targetDurationSec: 300,
+      targetSpeedKmh: 5,
+      targetInclinePct: 1,
+      restSec: 30,
+      notes: 'Caminhada leve para elevar a temperatura corporal e preparar as articulações com postura ereta.',
+    },
+    {
+      exerciseId: 'ex-mobilidade-ombros-dinamica',
+      section: 'warmup',
+      trackingMode: 'reps',
+      targetSets: 1,
+      targetReps: '10-12',
+      restSec: 30,
+      notes: 'Preparar ombros e escápulas mantendo amplitude confortável e costelas encaixadas.',
+    },
+    {
+      exerciseId: 'ex-rotacao-toracica',
+      section: 'warmup',
+      trackingMode: 'reps',
+      targetSets: 1,
+      targetReps: '6-8/lado',
+      restSec: 30,
+      notes: 'Mobilidade torácica com lombar estável. Em seguida, fazer 1–2 séries leves de aproximação no 1º exercício principal.',
+    },
+  ],
+  lower: [
+    {
+      exerciseId: 'ex-esteira-caminhada',
+      section: 'warmup',
+      trackingMode: 'cardio',
+      targetSets: 1,
+      targetReps: '5 min',
+      targetDurationSec: 300,
+      targetSpeedKmh: 5,
+      targetInclinePct: 2,
+      restSec: 30,
+      notes: 'Caminhada leve para aquecer membros inferiores mantendo coluna neutra e passada fluida.',
+    },
+    {
+      exerciseId: 'ex-gato-camelo',
+      section: 'warmup',
+      trackingMode: 'reps',
+      targetSets: 1,
+      targetReps: '6-8',
+      restSec: 30,
+      notes: 'Ciclo lento e confortável sem extremos de amplitude.',
+    },
+    {
+      exerciseId: 'ex-mobilidade-quadril-dinamica',
+      section: 'warmup',
+      trackingMode: 'reps',
+      targetSets: 1,
+      targetReps: '8-10/lado',
+      restSec: 30,
+      notes: 'Lubrificar o quadril antes das cargas com apoio estável. Em seguida, fazer 1–2 séries leves de aproximação no 1º exercício principal.',
+    },
+  ],
+};
+
+export const COOLDOWN_TEMPLATES: Record<'upper' | 'lower', RoutineExercise[]> = {
+  upper: [
+    {
+      exerciseId: 'ex-alongamento-peitoral',
+      section: 'cooldown',
+      trackingMode: 'time',
+      targetSets: 1,
+      targetReps: '30s/lado',
+      targetDurationSec: 30,
+      restSec: 15,
+      notes: 'Opcional para conforto e relaxamento pós-treino: abertura suave sem girar a lombar.',
+    },
+    {
+      exerciseId: 'ex-gato-camelo',
+      section: 'cooldown',
+      trackingMode: 'reps',
+      targetSets: 1,
+      targetReps: '6-8',
+      restSec: 15,
+      notes: 'Opcional para descompressão suave da coluna em amplitude confortável.',
+    },
+  ],
+  lower: [
+    {
+      exerciseId: 'ex-alongamento-flexor-quadril',
+      section: 'cooldown',
+      trackingMode: 'time',
+      targetSets: 1,
+      targetReps: '30s/lado',
+      targetDurationSec: 30,
+      restSec: 15,
+      notes: 'Opcional com retroversão pélvica suave e glúteo ativo para evitar hiperextensão lombar.',
+    },
+    {
+      exerciseId: 'ex-alongamento-posteriores-deitado',
+      section: 'cooldown',
+      trackingMode: 'time',
+      targetSets: 1,
+      targetReps: '30s/lado',
+      targetDurationSec: 30,
+      restSec: 15,
+      notes: 'Opcional com lombar totalmente apoiada no solo e joelho levemente destravado.',
+    },
+    {
+      exerciseId: 'ex-alongamento-gluteo-deitado',
+      section: 'cooldown',
+      trackingMode: 'time',
+      targetSets: 1,
+      targetReps: '30s/lado',
+      targetDurationSec: 30,
+      restSec: 15,
+      notes: 'Opcional mantendo costas e sacro firmes no solo.',
+    },
+  ],
+};
 
 export const INITIAL_ROUTINES: Routine[] = [
   {
@@ -99,10 +231,13 @@ export const INITIAL_ROUTINES: Routine[] = [
     name: 'Treino A — Superiores 1',
     description: 'Torso 1: alternância empurrar/puxar para desempenho e menor fadiga articular (ombros/cotovelos).',
     order: 0,
-    updatedAt: SEED_TIMESTAMP_V4,
+    updatedAt: SEED_TIMESTAMP_V7,
     exercises: [
+      ...WARMUP_TEMPLATES.upper.map((item) => ({ ...item })),
       {
         exerciseId: 'ex-supino-halter',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -110,6 +245,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-puxada-alta',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -117,6 +254,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-desenv-maquina',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -124,6 +263,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-remada-apoiada',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -131,11 +272,14 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-elevacao-lateral',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '12-15',
         restSec: 60,
         notes: 'Por último (músculo menor): fazer sentado ou com joelhos destravados no plano escapular (~30° à frente), sem impulso lombar.',
       },
+      ...COOLDOWN_TEMPLATES.upper.map((item) => ({ ...item })),
     ],
   },
   {
@@ -143,10 +287,13 @@ export const INITIAL_ROUTINES: Routine[] = [
     name: 'Treino B — Inferiores 1 + Braços',
     description: 'Limbs 1 (Torso/Limbs): ativação de core lombar, composto de pernas primeiro e braços com apoio ao final.',
     order: 1,
-    updatedAt: SEED_TIMESTAMP_V4,
+    updatedAt: SEED_TIMESTAMP_V7,
     exercises: [
+      ...WARMUP_TEMPLATES.lower.map((item) => ({ ...item })),
       {
         exerciseId: 'ex-dead-bug',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 2,
         targetReps: '10/lado',
         restSec: 45,
@@ -154,6 +301,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-leg-press',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 120,
@@ -161,6 +310,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-cadeira-adutora',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '12-15',
         restSec: 60,
@@ -168,6 +319,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-panturrilha-sentado',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '12-15',
         restSec: 60,
@@ -175,6 +328,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-rosca-halter',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 60,
@@ -182,11 +337,14 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-triceps-testa-halter',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 60,
         notes: 'Deitado no banco reto com pés firmes (estabilidade total da coluna); cotovelos apontados para cima sem abrir demais para poupar a junta.',
       },
+      ...COOLDOWN_TEMPLATES.lower.map((item) => ({ ...item })),
     ],
   },
   {
@@ -194,10 +352,13 @@ export const INITIAL_ROUTINES: Routine[] = [
     name: 'Treino C — Superiores 2',
     description: 'Torso 2: equilíbrio empurrar/puxar em máquinas apoiadas, sem elevação frontal redundante.',
     order: 2,
-    updatedAt: SEED_TIMESTAMP_V4,
+    updatedAt: SEED_TIMESTAMP_V7,
     exercises: [
+      ...WARMUP_TEMPLATES.upper.map((item) => ({ ...item })),
       {
         exerciseId: 'ex-supino-maquina',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -205,6 +366,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-remada-convergente-unilateral',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12/lado',
         restSec: 75,
@@ -212,6 +375,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-crucifixo-maquina',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 75,
@@ -219,6 +384,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-puxada-triangulo',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '8-12',
         restSec: 90,
@@ -226,11 +393,14 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-voador-invertido',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '12-15',
         restSec: 60,
         notes: 'Por último (deltoide posterior): peito apoiado e ombros baixos sem impulso; protege a estabilidade articular dos ombros.',
       },
+      ...COOLDOWN_TEMPLATES.upper.map((item) => ({ ...item })),
     ],
   },
   {
@@ -238,10 +408,13 @@ export const INITIAL_ROUTINES: Routine[] = [
     name: 'Treino D — Inferiores 2 + Braços',
     description: 'Limbs 2: completa posteriores, glúteos, estabilidade pélvica e quadríceps sem carga axial + braços suaves.',
     order: 3,
-    updatedAt: SEED_TIMESTAMP_V4,
+    updatedAt: SEED_TIMESTAMP_V7,
     exercises: [
+      ...WARMUP_TEMPLATES.lower.map((item) => ({ ...item })),
       {
         exerciseId: 'ex-pallof-press',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 2,
         targetReps: '10/lado',
         restSec: 60,
@@ -249,6 +422,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-elevacao-pelvica',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 90,
@@ -256,6 +431,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-cadeira-extensora',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-15',
         restSec: 75,
@@ -263,6 +440,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-cadeira-flexora',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '10-12',
         restSec: 75,
@@ -270,6 +449,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-cadeira-abdutora',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 3,
         targetReps: '12-15',
         restSec: 60,
@@ -277,6 +458,8 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-rosca-martelo',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 2,
         targetReps: '10-12',
         restSec: 60,
@@ -284,11 +467,14 @@ export const INITIAL_ROUTINES: Routine[] = [
       },
       {
         exerciseId: 'ex-triceps-polia',
+        section: 'main',
+        trackingMode: 'reps',
         targetSets: 2,
         targetReps: '10-12',
         restSec: 60,
         notes: '2º estímulo moderado (2 séries) com corda em pegada neutra (menor estresse nos cotovelos); cotovelos fixos e abdômen firme.',
       },
+      ...COOLDOWN_TEMPLATES.lower.map((item) => ({ ...item })),
     ],
   },
 ];
@@ -332,6 +518,16 @@ async function upsertMissingCatalogExercises(db: GymLogDB, upgradeLegacy = true)
 
     if (isUntouchedSeedExercise) {
       toPut.push(catalogEx);
+      continue;
+    }
+
+    if (
+      !existing.isCustom &&
+      catalogEx.trackingMode &&
+      (!existing.trackingMode || existing.trackingMode === 'reps') &&
+      catalogEx.trackingMode !== 'reps'
+    ) {
+      toPut.push({ ...existing, trackingMode: catalogEx.trackingMode });
     }
   }
 
@@ -404,8 +600,8 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
           await db.nutritionGoals.put(INITIAL_GOAL);
         }
       } else {
-        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v5 -> v6) sem apagar edições
-        const isPreV4 = versionAgain?.value !== '4' && versionAgain?.value !== '5';
+        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v6 -> v7) sem apagar edições
+        const isPreV4 = !['4', '5', '6'].includes(versionAgain?.value ?? '');
         await upsertMissingCatalogExercises(db, isPreV4);
         if (isPreV4) {
           await upsertCatalogFoods(db);
@@ -436,7 +632,17 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
                 r.id === 'rt-treino-d') &&
               r.updatedAt === SEED_TIMESTAMP_V1
           );
-        if (isUntouchedV1Default || isUntouchedV2V3Default) {
+        const isUntouchedV4V6Default =
+          currentRoutines.length === 4 &&
+          currentRoutines.every(
+            (r) =>
+              (r.id === 'rt-treino-a' ||
+                r.id === 'rt-treino-b' ||
+                r.id === 'rt-treino-c' ||
+                r.id === 'rt-treino-d') &&
+              r.updatedAt === SEED_TIMESTAMP_V4
+          );
+        if (isUntouchedV1Default || isUntouchedV2V3Default || isUntouchedV4V6Default) {
           await db.routines.clear();
           await db.routines.bulkPut(INITIAL_ROUTINES);
         }

@@ -1,4 +1,5 @@
 import 'fake-indexeddb/auto';
+import Dexie, { type Table } from 'dexie';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { GymLogDB } from '../src/db/database';
 import {
@@ -9,8 +10,10 @@ import {
   INITIAL_FOODS,
   SEED_TIMESTAMP_V1,
   SEED_TIMESTAMP_V4,
+  SEED_TIMESTAMP_V7,
 } from '../src/db/seed';
 import {
+  CURRENT_BACKUP_SCHEMA_VERSION,
   exportBackup,
   parseAndValidateBackup,
   restoreBackup,
@@ -121,7 +124,7 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     expect(await testDb.workoutSessions.count()).toBe(1);
   });
 
-  it('atualiza rotinas padrão v3 intocadas para Superiores/Inferiores v4 e adiciona novos exercícios', async () => {
+  it('atualiza rotinas padrão v3 intocadas para Superiores/Inferiores atuais (v7) com warmup/cooldown e novos exercícios', async () => {
     await testDb.appMeta.put({ key: 'seeded', value: 'true' });
     await testDb.appMeta.put({ key: 'seedVersion', value: '3' });
     await testDb.routines.bulkPut([
@@ -140,7 +143,15 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
       'Treino C — Superiores 2',
       'Treino D — Inferiores 2 + Braços',
     ]);
-    expect(upgraded.every((r) => r.updatedAt === SEED_TIMESTAMP_V4)).toBe(true);
+    expect(upgraded.every((r) => r.updatedAt === SEED_TIMESTAMP_V7)).toBe(true);
+    expect(
+      upgraded.every(
+        (r) =>
+          r.exercises.some((e) => e.section === 'warmup') &&
+          r.exercises.some((e) => e.section === 'main') &&
+          r.exercises.some((e) => e.section === 'cooldown')
+      )
+    ).toBe(true);
     expect(await testDb.exercises.get('ex-remada-convergente-unilateral')).toBeDefined();
     expect(await testDb.exercises.get('ex-triceps-testa-halter')).toBeDefined();
     expect(await testDb.exercises.get('ex-cadeira-adutora')).toBeDefined();
@@ -282,5 +293,425 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
         JSON.stringify({ app: 'gymlog-pwa', schemaVersion: 99, data: {} })
       ).ok
     ).toBe(false);
+  });
+
+  it('executa migration real do Dexie v1 para v2 normalizando registros legados', async () => {
+    class LegacyV1DB extends Dexie {
+      exercises!: Table<Record<string, unknown>, string>;
+      routines!: Table<Record<string, unknown>, string>;
+      workoutSessions!: Table<Record<string, unknown>, string>;
+      foods!: Table<Record<string, unknown>, string>;
+      mealEntries!: Table<Record<string, unknown>, string>;
+      nutritionGoals!: Table<Record<string, unknown>, string>;
+      dailyCheckins!: Table<Record<string, unknown>, string>;
+      appMeta!: Table<Record<string, unknown>, string>;
+
+      constructor(name: string) {
+        super(name);
+        this.version(1).stores({
+          exercises: 'id, name, muscleGroup',
+          routines: 'id, order, name',
+          workoutSessions: 'id, status, date, startedAt, routineId',
+          foods: 'id, name',
+          mealEntries: 'id, date, mealType, [date+mealType]',
+          nutritionGoals: 'id',
+          dailyCheckins: 'date',
+          appMeta: 'key',
+        });
+      }
+    }
+
+    const dbName = `GymLogMigrationTest-${crypto.randomUUID()}`;
+    const legacyDb = new LegacyV1DB(dbName);
+    await legacyDb.open();
+    await legacyDb.exercises.put({
+      id: 'ex-v1',
+      name: 'Supino Legado',
+      muscleGroup: 'Peito',
+      equipment: 'Halteres',
+      defaultRestSec: 90,
+      createdAt: SEED_TIMESTAMP_V1,
+    });
+    await legacyDb.routines.put({
+      id: 'rt-v1',
+      name: 'Rotina Legada',
+      order: 0,
+      updatedAt: SEED_TIMESTAMP_V1,
+      exercises: [
+        {
+          exerciseId: 'ex-v1',
+          targetSets: 3,
+          targetReps: '8-12',
+          restSec: 90,
+        },
+      ],
+    });
+    await legacyDb.workoutSessions.put({
+      id: 'ws-v1',
+      routineId: 'rt-v1',
+      routineName: 'Rotina Legada',
+      status: 'completed',
+      date: '2026-11-20',
+      startedAt: '2026-11-20T10:00:00.000Z',
+      durationSec: 1800,
+      totalVolumeKg: 600,
+      totalReps: 30,
+      totalSets: 3,
+      lumbarScore: 1,
+      exercises: [
+        {
+          id: 'we-v1',
+          exerciseId: 'ex-v1',
+          exerciseName: 'Supino Legado',
+          equipment: 'Halteres',
+          sets: [
+            {
+              id: 'set-v1',
+              weightKg: 20,
+              reps: 10,
+              intensity: 'M',
+              rir: 2,
+              completed: true,
+            },
+          ],
+        },
+      ],
+    });
+    legacyDb.close();
+
+    const migratedDb = new GymLogDB(dbName);
+    try {
+      await migratedDb.open();
+      expect(migratedDb.verno).toBe(2);
+
+      const ex = await migratedDb.exercises.get('ex-v1');
+      expect(ex?.trackingMode).toBe('reps');
+
+      const rt = await migratedDb.routines.get('rt-v1');
+      expect(rt?.exercises[0]).toMatchObject({
+        exerciseId: 'ex-v1',
+        section: 'main',
+        trackingMode: 'reps',
+      });
+
+      const ws = await migratedDb.workoutSessions.get('ws-v1');
+      expect(ws?.exercises[0]).toMatchObject({
+        id: 'we-v1',
+        section: 'main',
+        trackingMode: 'reps',
+      });
+      expect(ws?.exercises[0].sets[0]).toMatchObject({
+        id: 'set-v1',
+        weightKg: 20,
+        reps: 10,
+        durationSec: null,
+        speedKmh: null,
+        inclinePct: null,
+      });
+    } finally {
+      await migratedDb.delete();
+    }
+  });
+
+  it('exporta backup schemaVersion 2 preservando campos de seção, tempo e cardio após restoreBackup', async () => {
+    await ensureInitialSeed(testDb);
+    await testDb.workoutSessions.put({
+      id: 'ws-v2',
+      routineId: 'rt-treino-a',
+      routineName: 'Treino A — Superiores 1',
+      status: 'completed',
+      date: '2026-11-30',
+      startedAt: '2026-11-30T08:00:00.000Z',
+      durationSec: 2700,
+      totalVolumeKg: 400,
+      totalReps: 20,
+      totalSets: 2,
+      lumbarScore: 0,
+      exercises: [
+        {
+          id: 'we-wu',
+          exerciseId: 'ex-esteira-caminhada',
+          exerciseName: 'Esteira (Caminhada / Inclinada)',
+          equipment: 'Esteira',
+          section: 'warmup',
+          trackingMode: 'cardio',
+          targetDurationSec: 300,
+          sets: [
+            {
+              id: 's-wu',
+              weightKg: null,
+              reps: null,
+              durationSec: 300,
+              speedKmh: 5.5,
+              inclinePct: 2,
+              intensity: 'L',
+              rir: null,
+              completed: true,
+            },
+          ],
+        },
+        {
+          id: 'we-cd',
+          exerciseId: 'ex-alongamento-peitoral',
+          exerciseName: 'Alongamento de Peitoral na Parede',
+          equipment: 'Peso corporal',
+          section: 'cooldown',
+          trackingMode: 'time',
+          targetDurationSec: 30,
+          sets: [
+            {
+              id: 's-cd',
+              weightKg: null,
+              reps: null,
+              durationSec: 30,
+              speedKmh: null,
+              inclinePct: null,
+              intensity: 'L',
+              rir: null,
+              completed: true,
+            },
+          ],
+        },
+      ],
+    });
+
+    const exported = await exportBackup(testDb);
+    expect(exported.schemaVersion).toBe(CURRENT_BACKUP_SCHEMA_VERSION);
+    expect(exported.schemaVersion).toBe(2);
+
+    const parsed = parseAndValidateBackup(JSON.stringify(exported));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    await testDb.workoutSessions.clear();
+    await restoreBackup(testDb, parsed.payload);
+
+    const restoredSession = await testDb.workoutSessions.get('ws-v2');
+    expect(restoredSession?.exercises[0]).toMatchObject({
+      section: 'warmup',
+      trackingMode: 'cardio',
+    });
+    expect(restoredSession?.exercises[0].sets[0]).toMatchObject({
+      durationSec: 300,
+      speedKmh: 5.5,
+      inclinePct: 2,
+    });
+    expect(restoredSession?.exercises[1]).toMatchObject({
+      section: 'cooldown',
+      trackingMode: 'time',
+    });
+    expect(restoredSession?.exercises[1].sets[0]).toMatchObject({
+      durationSec: 30,
+      speedKmh: null,
+      inclinePct: null,
+    });
+
+    const restoredRoutine = await testDb.routines.get('rt-treino-a');
+    expect(restoredRoutine?.exercises[0]).toMatchObject({
+      exerciseId: 'ex-esteira-caminhada',
+      section: 'warmup',
+      trackingMode: 'cardio',
+    });
+  });
+
+  it('aceita backup legado schemaVersion 1 e preenche defaults v2 em parseAndValidateBackup e restoreBackup', async () => {
+    const legacyBackup = {
+      app: 'gymlog-pwa',
+      schemaVersion: 1,
+      exportedAt: '2026-11-25T12:00:00.000Z',
+      data: {
+        exercises: [
+          {
+            id: 'ex-legacy',
+            name: 'Supino Legado',
+            muscleGroup: 'Peito',
+            equipment: 'Halteres',
+            defaultRestSec: 90,
+            createdAt: SEED_TIMESTAMP_V1,
+          },
+        ],
+        routines: [
+          {
+            id: 'rt-legacy',
+            name: 'Treino Legado',
+            order: 0,
+            updatedAt: SEED_TIMESTAMP_V1,
+            exercises: [
+              {
+                exerciseId: 'ex-legacy',
+                targetSets: 3,
+                targetReps: '10',
+                restSec: 90,
+              },
+            ],
+          },
+        ],
+        workoutSessions: [
+          {
+            id: 'ws-legacy',
+            routineId: 'rt-legacy',
+            routineName: 'Treino Legado',
+            status: 'completed',
+            date: '2026-11-25',
+            startedAt: '2026-11-25T10:00:00.000Z',
+            durationSec: 1500,
+            totalVolumeKg: 600,
+            totalReps: 30,
+            totalSets: 3,
+            lumbarScore: 1,
+            exercises: [
+              {
+                id: 'we-legacy',
+                exerciseId: 'ex-legacy',
+                exerciseName: 'Supino Legado',
+                equipment: 'Halteres',
+                sets: [
+                  {
+                    id: 'set-legacy',
+                    weightKg: 20,
+                    reps: 10,
+                    intensity: 'M',
+                    rir: 2,
+                    completed: true,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+        foods: [],
+        mealEntries: [],
+        nutritionGoals: [],
+        dailyCheckins: [],
+      },
+    };
+
+    const parsed = parseAndValidateBackup(JSON.stringify(legacyBackup));
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) return;
+
+    expect(parsed.payload.data.exercises[0].trackingMode).toBe('reps');
+    expect(parsed.payload.data.routines[0].exercises[0]).toMatchObject({
+      section: 'main',
+      trackingMode: 'reps',
+    });
+    expect(parsed.payload.data.workoutSessions[0].exercises[0]).toMatchObject({
+      section: 'main',
+      trackingMode: 'reps',
+    });
+    expect(parsed.payload.data.workoutSessions[0].exercises[0].sets[0]).toMatchObject({
+      durationSec: null,
+      speedKmh: null,
+      inclinePct: null,
+    });
+
+    // Também valida normalização direta ao chamar restoreBackup com payload v1 bruto
+    await restoreBackup(testDb, legacyBackup as unknown as Parameters<typeof restoreBackup>[1]);
+
+    const ex = await testDb.exercises.get('ex-legacy');
+    expect(ex?.trackingMode).toBe('reps');
+    const rt = await testDb.routines.get('rt-legacy');
+    expect(rt?.exercises[0]).toMatchObject({ section: 'main', trackingMode: 'reps' });
+    const ws = await testDb.workoutSessions.get('ws-legacy');
+    expect(ws?.exercises[0]).toMatchObject({ section: 'main', trackingMode: 'reps' });
+    expect(ws?.exercises[0].sets[0]).toMatchObject({
+      durationSec: null,
+      speedKmh: null,
+      inclinePct: null,
+    });
+  });
+
+  it('atualiza seed v6 para v7 adicionando 8 exercícios Cardio/Mobilidade, atualizando isométricos e rotinas intocadas', async () => {
+    await ensureInitialSeed(testDb);
+
+    const v7ExerciseIds = [
+      'ex-esteira-caminhada',
+      'ex-bicicleta-ergometrica',
+      'ex-mobilidade-ombros-dinamica',
+      'ex-rotacao-toracica',
+      'ex-mobilidade-quadril-dinamica',
+      'ex-alongamento-peitoral',
+      'ex-alongamento-posteriores-deitado',
+      'ex-alongamento-gluteo-deitado',
+    ];
+    await testDb.exercises.bulkDelete(v7ExerciseIds);
+    await testDb.exercises.update('ex-prancha', {
+      trackingMode: 'reps',
+      notes: 'Nota pessoal mantida na prancha',
+    });
+    await testDb.exercises.update('ex-alongamento-flexor-quadril', {
+      trackingMode: 'reps',
+    });
+
+    await testDb.routines.bulkPut([
+      { id: 'rt-treino-a', name: 'Treino A — Superiores 1', order: 0, updatedAt: SEED_TIMESTAMP_V4, exercises: [] },
+      { id: 'rt-treino-b', name: 'Treino B — Inferiores 1 + Braços', order: 1, updatedAt: SEED_TIMESTAMP_V4, exercises: [] },
+      { id: 'rt-treino-c', name: 'Treino C — Superiores 2', order: 2, updatedAt: SEED_TIMESTAMP_V4, exercises: [] },
+      { id: 'rt-treino-d', name: 'Treino D — Inferiores 2 + Braços', order: 3, updatedAt: SEED_TIMESTAMP_V4, exercises: [] },
+    ]);
+    await testDb.appMeta.put({ key: 'seedVersion', value: '6' });
+
+    await ensureInitialSeed(testDb);
+
+    for (const id of v7ExerciseIds) {
+      const added = await testDb.exercises.get(id);
+      expect(added).toBeDefined();
+      expect(added?.muscleGroup).toBe('Cardio/Mobilidade');
+    }
+
+    const prancha = await testDb.exercises.get('ex-prancha');
+    expect(prancha?.trackingMode).toBe('time');
+    expect(prancha?.notes).toBe('Nota pessoal mantida na prancha');
+
+    const flexor = await testDb.exercises.get('ex-alongamento-flexor-quadril');
+    expect(flexor?.trackingMode).toBe('time');
+
+    const upgradedRoutines = await testDb.routines.orderBy('order').toArray();
+    expect(upgradedRoutines).toHaveLength(4);
+    expect(upgradedRoutines.every((r) => r.updatedAt === SEED_TIMESTAMP_V7)).toBe(true);
+    expect(
+      upgradedRoutines.every(
+        (r) =>
+          r.exercises.some((e) => e.section === 'warmup') &&
+          r.exercises.some((e) => e.section === 'cooldown')
+      )
+    ).toBe(true);
+    expect((await testDb.appMeta.get('seedVersion'))?.value).toBe(CURRENT_SEED_VERSION);
+  });
+
+  it('no upgrade v6 para v7 preserva rotinas editadas pelo usuário e notas personalizadas de exercícios', async () => {
+    await ensureInitialSeed(testDb);
+    await testDb.exercises.delete('ex-esteira-caminhada');
+    await testDb.exercises.update('ex-supino-halter', {
+      notes: 'Nota customizada pelo usuário',
+    });
+    await testDb.routines.update('rt-treino-a', {
+      name: 'Treino A Personalizado',
+      updatedAt: '2026-11-29T23:30:00.000Z',
+      exercises: [
+        {
+          exerciseId: 'ex-supino-halter',
+          section: 'main',
+          trackingMode: 'reps',
+          targetSets: 4,
+          targetReps: '6-8',
+          restSec: 120,
+          notes: 'Minha nota na ficha',
+        },
+      ],
+    });
+    await testDb.appMeta.put({ key: 'seedVersion', value: '6' });
+
+    await ensureInitialSeed(testDb);
+
+    expect(await testDb.exercises.get('ex-esteira-caminhada')).toBeDefined();
+    expect((await testDb.exercises.get('ex-supino-halter'))?.notes).toBe(
+      'Nota customizada pelo usuário'
+    );
+
+    const customRoutine = await testDb.routines.get('rt-treino-a');
+    expect(customRoutine?.name).toBe('Treino A Personalizado');
+    expect(customRoutine?.exercises).toHaveLength(1);
+    expect(customRoutine?.exercises[0].notes).toBe('Minha nota na ficha');
   });
 });

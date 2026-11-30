@@ -21,6 +21,22 @@ export const MUSCLE_GROUPS: MuscleGroup[] = [
 
 export type IntensityLevel = 'L' | 'M' | 'P';
 
+export type WorkoutSection = 'warmup' | 'main' | 'cooldown';
+export const WORKOUT_SECTIONS: WorkoutSection[] = ['warmup', 'main', 'cooldown'];
+export const WORKOUT_SECTION_LABELS: Record<WorkoutSection, string> = {
+  warmup: 'Aquecimento',
+  main: 'Treino Principal',
+  cooldown: 'Volta à Calma',
+};
+
+export type TrackingMode = 'reps' | 'time' | 'cardio';
+export const TRACKING_MODES: TrackingMode[] = ['reps', 'time', 'cardio'];
+export const TRACKING_MODE_LABELS: Record<TrackingMode, string> = {
+  reps: 'Repetições',
+  time: 'Tempo (s)',
+  cardio: 'Cardio',
+};
+
 export type MealType = 'cafe' | 'almoco' | 'lanche' | 'jantar' | 'ceia';
 
 export const MEAL_LABELS: Record<MealType, string> = {
@@ -39,6 +55,7 @@ export interface Exercise {
   muscleGroup: MuscleGroup;
   equipment: string;
   defaultRestSec: number;
+  trackingMode?: TrackingMode;
   notes?: string;
   isCustom?: boolean;
   createdAt: string;
@@ -46,8 +63,13 @@ export interface Exercise {
 
 export interface RoutineExercise {
   exerciseId: string;
+  section?: WorkoutSection;
+  trackingMode?: TrackingMode;
   targetSets: number;
   targetReps: string;
+  targetDurationSec?: number;
+  targetSpeedKmh?: number;
+  targetInclinePct?: number;
   restSec: number;
   supersetGroup?: string;
   notes?: string;
@@ -66,6 +88,9 @@ export interface WorkoutSet {
   id: string;
   weightKg: number | null;
   reps: number | null;
+  durationSec?: number | null;
+  speedKmh?: number | null;
+  inclinePct?: number | null;
   intensity: IntensityLevel | null;
   rir: number | null;
   completed: boolean;
@@ -76,6 +101,10 @@ export interface WorkoutExerciseLog {
   exerciseId: string;
   exerciseName: string;
   equipment: string;
+  section?: WorkoutSection;
+  trackingMode?: TrackingMode;
+  targetDurationSec?: number;
+  restSec?: number;
   supersetGroup?: string;
   notes?: string;
   sets: WorkoutSet[];
@@ -250,7 +279,7 @@ export interface BackupDataCollections {
 
 export interface BackupPayload {
   app: 'gymlog-pwa';
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   exportedAt: string;
   data: BackupDataCollections;
 }

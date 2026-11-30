@@ -1,9 +1,21 @@
 import { useState } from 'react';
 import { BookmarkPlus, CheckCircle2, Dumbbell, Flame, Layers, Trash2 } from 'lucide-react';
-import type { WorkoutSession } from '../../db/types';
-import { computeSessionTotals } from '../../utils/workoutStats';
+import {
+  WORKOUT_SECTIONS,
+  WORKOUT_SECTION_LABELS,
+  type WorkoutSession,
+} from '../../db/types';
+import {
+  computeSectionSummary,
+  computeSessionTotals,
+  formatSetSummary,
+  getExerciseSection,
+  getTrackingMode,
+  isMainSection,
+} from '../../utils/workoutStats';
 import { formatDuration } from '../../utils/date';
 import { Modal } from '../../components/ui/Modal';
+import { Badge } from '../../components/ui/Badge';
 
 interface WorkoutOverviewModalProps {
   open: boolean;
@@ -30,6 +42,12 @@ export function WorkoutOverviewModal({
   const [routineSavedMsg, setRoutineSavedMsg] = useState(false);
 
   const totals = computeSessionTotals(session.exercises);
+  const sectionSummary = computeSectionSummary(session.exercises);
+  const hasNonMain = session.exercises.some((ex) => !isMainSection(ex));
+
+  const orderedExercises = WORKOUT_SECTIONS.flatMap((sec) =>
+    session.exercises.filter((ex) => getExerciseSection(ex) === sec)
+  );
 
   async function handleConfirmFinish() {
     setSaving(true);
@@ -115,6 +133,36 @@ export function WorkoutOverviewModal({
               </p>
             </div>
           </div>
+
+          {(hasNonMain || sectionSummary.hasWarmup || sectionSummary.hasCooldown) && (
+            <div className="mt-2 space-y-1.5">
+              <p className="text-[0.75rem] text-[#9CA3AF]">
+                Totais calculados apenas sobre o Treino Principal
+              </p>
+              {(sectionSummary.hasWarmup || sectionSummary.hasCooldown) && (
+                <div className="flex flex-wrap gap-1.5">
+                  {sectionSummary.hasWarmup && (
+                    <Badge tone="blue" className="text-[0.75rem]">
+                      Aquecimento: {sectionSummary.warmupCompletedSets}{' '}
+                      {sectionSummary.warmupCompletedSets === 1 ? 'série' : 'séries'}
+                      {sectionSummary.warmupDurationSec > 0
+                        ? ` · ${formatDuration(sectionSummary.warmupDurationSec)}`
+                        : ''}
+                    </Badge>
+                  )}
+                  {sectionSummary.hasCooldown && (
+                    <Badge tone="lime" className="text-[0.75rem]">
+                      Volta à Calma: {sectionSummary.cooldownCompletedSets}{' '}
+                      {sectionSummary.cooldownCompletedSets === 1 ? 'série' : 'séries'}
+                      {sectionSummary.cooldownDurationSec > 0
+                        ? ` · ${formatDuration(sectionSummary.cooldownDurationSec)}`
+                        : ''}
+                    </Badge>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Check-in discreto de bem-estar / lombar */}
@@ -179,16 +227,37 @@ export function WorkoutOverviewModal({
           <p className="text-[0.8125rem] font-semibold uppercase tracking-wider text-[#9CA3AF]">
             Exercícios Registrados
           </p>
-          {session.exercises.map((ex) => {
+          {orderedExercises.map((ex) => {
             const doneSets = ex.sets.filter((s) => s.completed);
+            const section = getExerciseSection(ex);
+            const mode = getTrackingMode(ex);
+            const borderAccent =
+              section === 'warmup'
+                ? 'border-l-[#38BDF8]'
+                : section === 'cooldown'
+                  ? 'border-l-[#84CC16]/70'
+                  : 'border-l-[#84CC16]';
+
             return (
               <div
                 key={ex.id}
-                className="rounded-xl bg-[#1E1E24] border border-[#2A2A33] border-l-4 border-l-[#84CC16] p-3 space-y-2"
+                className={`rounded-xl bg-[#1E1E24] border border-[#2A2A33] border-l-4 ${borderAccent} p-3 space-y-2`}
               >
-                <div>
-                  <p className="text-sm font-semibold text-[#F4F4F6]">{ex.exerciseName}</p>
-                  <p className="text-[0.8125rem] text-[#9CA3AF]">{ex.equipment}</p>
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <p className="text-sm font-semibold text-[#F4F4F6]">{ex.exerciseName}</p>
+                      {section !== 'main' && (
+                        <Badge
+                          tone={section === 'warmup' ? 'blue' : 'lime'}
+                          className="text-[0.6875rem] px-1.5 py-0"
+                        >
+                          {WORKOUT_SECTION_LABELS[section]}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-[0.8125rem] text-[#9CA3AF]">{ex.equipment}</p>
+                  </div>
                 </div>
                 {doneSets.length === 0 ? (
                   <p className="text-xs text-[#6B7280]">Nenhuma série marcada como concluída.</p>
@@ -197,14 +266,15 @@ export function WorkoutOverviewModal({
                     {doneSets.map((s, idx) => (
                       <div
                         key={s.id}
-                        className="grid grid-cols-4 text-xs text-[#D1D5DB] py-1 border-t border-[#272730]"
+                        className="flex items-center justify-between gap-2 text-xs text-[#D1D5DB] py-1 border-t border-[#272730]"
                       >
-                        <span className="text-[#9CA3AF]">#{idx + 1}</span>
-                        <span className="tabular-nums font-medium">
-                          {s.weightKg != null ? `${s.weightKg} kg` : 'Peso corp.'}
-                        </span>
-                        <span className="tabular-nums">{s.reps ?? 0} reps</span>
-                        <span className="text-right">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="text-[#9CA3AF] shrink-0">#{idx + 1}</span>
+                          <span className="tabular-nums font-medium truncate">
+                            {formatSetSummary(s, mode)}
+                          </span>
+                        </div>
+                        <span className="text-right text-[#9CA3AF] shrink-0">
                           {s.intensity ?? '-'}
                           {s.rir !== null ? ` (RIR ${s.rir})` : ''}
                         </span>

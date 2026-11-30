@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { Calendar, ChevronDown, ChevronUp, Clock, Dumbbell, Trash2 } from 'lucide-react';
 import { db } from '../../db/database';
-import type { WorkoutSession } from '../../db/types';
+import {
+  WORKOUT_SECTIONS,
+  WORKOUT_SECTION_LABELS,
+  type WorkoutSession,
+} from '../../db/types';
 import { formatDateBr, formatDuration } from '../../utils/date';
+import {
+  formatSetSummary,
+  getExerciseSection,
+  getTrackingMode,
+} from '../../utils/workoutStats';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -46,6 +55,9 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
     <div className="space-y-3">
       {sorted.map((session) => {
         const isOpen = expandedId === session.id;
+        const orderedExercises = WORKOUT_SECTIONS.flatMap((sec) =>
+          session.exercises.filter((ex) => getExerciseSection(ex) === sec)
+        );
         return (
           <Card key={session.id} className="p-0 overflow-hidden">
             <button
@@ -100,24 +112,40 @@ export function WorkoutHistoryList({ sessions }: WorkoutHistoryListProps) {
                 )}
 
                 <div className="space-y-2">
-                  {session.exercises.map((ex) => {
+                  {orderedExercises.map((ex) => {
                     const done = ex.sets.filter((s) => s.completed);
+                    const section = getExerciseSection(ex);
+                    const mode = getTrackingMode(ex);
                     return (
                       <div
                         key={ex.id}
                         className="rounded-xl bg-[#1E1E24] border border-[#272730] p-3"
                       >
-                        <p className="text-xs font-semibold text-[#F4F4F6]">{ex.exerciseName}</p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <p className="text-xs font-semibold text-[#F4F4F6]">
+                            {ex.exerciseName}
+                          </p>
+                          {section !== 'main' && (
+                            <Badge
+                              tone={section === 'warmup' ? 'blue' : 'lime'}
+                              className="text-[0.6875rem] px-1.5 py-0"
+                            >
+                              {WORKOUT_SECTION_LABELS[section]}
+                            </Badge>
+                          )}
+                        </div>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {done.length === 0 ? (
-                            <span className="text-[0.8125rem] text-[#6B7280]">Sem séries concluídas</span>
+                            <span className="text-[0.8125rem] text-[#6B7280]">
+                              Sem séries concluídas
+                            </span>
                           ) : (
                             done.map((s, idx) => (
                               <span
                                 key={s.id}
                                 className="px-2 py-1 rounded-lg bg-[#141418] border border-[#2C2C35] text-[0.8125rem] text-[#D1D5DB] tabular-nums"
                               >
-                                #{idx + 1}: {s.weightKg ?? 0}kg × {s.reps ?? 0}
+                                #{idx + 1}: {formatSetSummary(s, mode)}
                                 {s.intensity ? ` (${s.intensity})` : ''}
                               </span>
                             ))
