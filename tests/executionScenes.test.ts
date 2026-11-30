@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
 import { ExerciseExecutionPlayer, ExerciseExecutionScene } from '../src/components/exercises/ExerciseExecutionScene';
 import { EXERCISE_ANIMATIONS as animations, exerciseViews, type AnimationView } from '../src/data/exerciseAnimations';
-import { dumbbellAxis, executionPose, pallofPlan } from '../src/data/animations/executionGeometry';
+import { dumbbellAxis, executionPose, pallofPlan, ropeRing } from '../src/data/animations/executionGeometry';
 
 function scene(id: string, view: AnimationView, progress: number) {
   const container = document.createElement('div');
@@ -200,5 +200,57 @@ describe('Geometria e profundidade das animações', () => {
     expect(scene('ex-suspensao-barra', 'front', 0.5).querySelector('svg, line')).toBeTruthy();
     expect(scene('ex-rosca-polia-baixa', 'front', 0.5).querySelectorAll('line').length).toBeGreaterThanOrEqual(3);
     expect(scene('ex-pulldown-polia', 'front', 0.5).querySelectorAll('line').length).toBeGreaterThanOrEqual(3);
+
+    // 6. Dead Hang isométrico sem balanço isolado de cabeça
+    const hang = animations['ex-suspensao-barra'];
+    expect(hang.side.start.head).toEqual(hang.side.end.head);
+    expect(hang.front.start.head).toEqual(hang.front.end.head);
+
+    // 7. Tríceps francês na polia: polia e anel da corda sempre acima da cabeça, corda atrás dos braços na frontal
+    const frPulley = animations['ex-triceps-frances-polia'];
+    for (const p of [0, 0.25, 0.5, 0.75, 1]) {
+      const pose = executionPose(frPulley, p);
+      const ring = ropeRing(frPulley, pose.side, pose.front);
+      expect(ring.side.y).toBeLessThan(pose.side.head.y - 10);
+      expect(frPulley.front.apparatusConfig?.anchorY ?? 999).toBeLessThan(pose.front.head.y - 20);
+      const frFront = scene('ex-triceps-frances-polia', 'front', p);
+      expect(order(frFront.querySelector('[data-part="rope"]')!, frFront.querySelector('[data-part="upper-arms"]')!)).toBe(true);
+    }
+
+    // 8. Tríceps francês sentado (halter): antebraços atrás dos braços/cotovelos no início (progress = 0)
+    const frDumbbellFront0 = scene('ex-triceps-frances-halter', 'front', 0);
+    expect(order(frDumbbellFront0.querySelector('[data-part="left-forearm"]')!, frDumbbellFront0.querySelector('[data-part="upper-arms"]')!)).toBe(true);
+    expect(order(frDumbbellFront0.querySelector('[data-part="right-forearm"]')!, frDumbbellFront0.querySelector('[data-part="upper-arms"]')!)).toBe(true);
+
+    // 9. Orientação estável das mãos na vista frontal (sem girar 180° ao cruzar o cotovelo)
+    const handAngle = (id: string, part: 'left-hand' | 'right-hand', p: number) => {
+      const tf = scene(id, 'front', p).querySelector(`[data-part="${part}"]`)?.getAttribute('transform') ?? '';
+      const match = /rotate\(([-\d.]+)\)/.exec(tf);
+      expect(match, `${id} ${part}@${p}`).toBeTruthy();
+      return Number(match![1]);
+    };
+    for (const [id, part] of [
+      ['ex-rosca-polia-baixa', 'left-hand'],
+      ['ex-rosca-polia-baixa', 'right-hand'],
+      ['ex-rosca-inversa-halter', 'right-hand'],
+      ['ex-flexao-punho-halter', 'right-hand'],
+      ['ex-extensao-punho-halter', 'right-hand'],
+      ['ex-pulldown-polia', 'right-hand'],
+      ['ex-rosca-concentrada', 'right-hand'],
+      ['ex-rotacao-externa-polia', 'right-hand'],
+    ] as const) {
+      const base = handAngle(id, part, 0);
+      for (const p of [0.25, 0.5, 0.75, 1]) {
+        expect(handAngle(id, part, p), `${id} ${part}@${p}`).toBeCloseTo(base, 5);
+      }
+    }
+
+    // 10. Mergulho na máquina (vista lateral): alavanca móvel próxima sempre à frente do tronco
+    for (const p of [0, 0.5, 1]) {
+      const dipSide = scene('ex-mergulho-maquina', 'side', p);
+      expect(order(dipSide.querySelector('[data-part="far-lever"]')!, dipSide.querySelector('[data-part="torso"]')!)).toBe(true);
+      expect(order(dipSide.querySelector('[data-part="torso"]')!, dipSide.querySelector('[data-part="near-lever"]')!)).toBe(true);
+      expect(order(dipSide.querySelector('[data-part="near-lever"]')!, dipSide.querySelector('[data-part="near-hand"]')!)).toBe(true);
+    }
   });
 });

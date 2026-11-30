@@ -302,14 +302,16 @@ function HandGrip({
   grip,
   role,
   dimmed = false,
+  angleOverride,
 }: {
   elbow: Point2D;
   hand: Point2D;
   grip: GripType;
   role: 'left' | 'right' | 'near' | 'far';
   dimmed?: boolean;
+  angleOverride?: number;
 }) {
-  const angle = (Math.atan2(hand.y - elbow.y, hand.x - elbow.x) * 180) / Math.PI;
+  const angle = angleOverride ?? (Math.atan2(hand.y - elbow.y, hand.x - elbow.x) * 180) / Math.PI;
   const effectiveGrip: Exclude<GripType, 'mixed'> =
     grip === 'mixed' ? (role === 'left' || role === 'near' ? 'supinated' : 'pronated') : grip;
 
@@ -492,6 +494,34 @@ function PeckDeckArm({ hand, pivot, near }: { hand: Point2D; pivot: Point2D; nea
         fill="none" stroke={near ? '#77859D' : '#41495F'} strokeWidth={near ? 3.6 : 2.8} strokeLinejoin="round" />
       <rect x={hand.x - 2.8} y={hand.y - 10} width="5.6" height="20" rx="2.8" fill="#667389" />
       <circle cx={pivot.x} cy={pivot.y} r="3.3" fill="#A6B4C8" />
+    </g>
+  );
+}
+
+function DipMachineArm({ hand, pivot, near }: { hand: Point2D; pivot: Point2D; near?: boolean }) {
+  return (
+    <g data-part={near ? 'near-lever' : 'far-lever'}>
+      <line
+        x1={pivot.x}
+        y1={pivot.y}
+        x2={hand.x}
+        y2={hand.y}
+        stroke={near ? '#77859D' : '#41495F'}
+        strokeWidth={near ? 3.8 : 2.8}
+        strokeLinecap="round"
+      />
+      <rect
+        x={hand.x - 2.5}
+        y={hand.y - 6.5}
+        width="5"
+        height="13"
+        rx="2"
+        fill={near ? '#E2E8F0' : '#64748B'}
+        stroke="#18181B"
+        strokeWidth="1"
+      />
+      <circle cx={pivot.x} cy={pivot.y} r="4.5" fill="#7A869E" stroke="none" />
+      <circle cx={pivot.x} cy={pivot.y} r="1.8" fill="#CBD5E1" stroke="none" />
     </g>
   );
 }
@@ -1133,18 +1163,7 @@ function renderSideApparatus(
           <rect x={sx - 6} y={sy - 60} width="10" height="62" rx="4" fill="#252B3B" />
           <rect x={sx} y={sy} width="46" height="10" rx="4" fill="#252B3B" />
           <line x1={sx + 20} y1={sy + 10} x2={sx + 20} y2="190" strokeWidth="4" />
-          <line
-            x1={px}
-            y1={py}
-            x2={pose.nearHand.x}
-            y2={pose.nearHand.y}
-            stroke="#59637D"
-            strokeWidth="3.6"
-            strokeLinecap="round"
-          />
-          <rect x={pose.nearHand.x - 2.5} y={pose.nearHand.y - 6.5} width="5" height="13" rx="2" fill="#E2E8F0" stroke="#18181B" strokeWidth="1" />
-          <circle cx={px} cy={py} r="4.5" fill="#7A869E" stroke="none" />
-          <circle cx={px} cy={py} r="1.8" fill="#CBD5E1" stroke="none" />
+          <DipMachineArm hand={pose.farHand} pivot={{ x: px, y: py }} />
         </g>
       );
     }
@@ -1964,6 +1983,26 @@ export function ExerciseExecutionScene({
         handPos = { x: hand.x, y: hand.y + 7.5 * Math.sin(wristRad) };
       }
     }
+    const loaded = viewSpec.load === 'dumbbells' || (viewSpec.load === 'dumbbell-near' &&
+      (role === 'near' || role === (viewSpec.apparatusConfig?.cableHand ?? 'right')));
+    let handAngleOverride: number | undefined;
+    if (!inProfile && activeView === 'front') {
+      if (viewSpec.load === 'bar-wide') {
+        handAngleOverride =
+          (Math.atan2(front.rightHand.y - front.leftHand.y, front.rightHand.x - front.leftHand.x) * 180) / Math.PI - 90;
+      } else if (loaded && (viewSpec.grip === 'supinated' || viewSpec.grip === 'pronated')) {
+        handAngleOverride = -90;
+      } else if (
+        viewSpec.load === 'cable-handle' &&
+        viewSpec.grip === 'neutral' &&
+        spec.topReplacesSide &&
+        (!spec.activeSide || spec.activeSide === role)
+      ) {
+        handAngleOverride = role === 'right' ? 180 : 0;
+      } else if (loaded && viewSpec.grip === 'neutral' && spec.exerciseId === 'ex-rosca-martelo') {
+        handAngleOverride = role === 'right' ? 180 : 0;
+      }
+    }
     const grip = (
       <>
         {spec.side.wristAngleDeg && (
@@ -1977,11 +2016,16 @@ export function ExerciseExecutionScene({
             strokeLinecap="round"
           />
         )}
-        <HandGrip elbow={handOrigin} hand={handPos} grip={viewSpec.grip} role={role} dimmed={role === 'far'} />
+        <HandGrip
+          elbow={handOrigin}
+          hand={handPos}
+          grip={viewSpec.grip}
+          role={role}
+          dimmed={role === 'far'}
+          angleOverride={handAngleOverride}
+        />
       </>
     );
-    const loaded = viewSpec.load === 'dumbbells' || (viewSpec.load === 'dumbbell-near' &&
-      (role === 'near' || role === (viewSpec.apparatusConfig?.cableHand ?? 'right')));
     if (!loaded) return grip;
     const limb = role === 'far' || role === 'left' ? 'far' : 'near';
     const axis = dumbbellAxis(spec, activeView, profile[`${limb}Elbow`], profile[`${limb}Hand`]);
@@ -1999,6 +2043,13 @@ export function ExerciseExecutionScene({
     const sideNearArmLoad = (
       <>
         {viewSpec.apparatus === 'peck-deck' && <PeckDeckArm hand={pose.nearHand} pivot={peckDeckPivot(viewSpec.apparatusConfig ?? {})} near />}
+        {viewSpec.apparatus === 'dip-machine' && (
+          <DipMachineArm
+            hand={pose.nearHand}
+            pivot={{ x: viewSpec.apparatusConfig?.pivotX ?? 102, y: viewSpec.apparatusConfig?.pivotY ?? 94 }}
+            near
+          />
+        )}
         {viewSpec.load === 'rope' && <CableRope
           anchor={{ x: viewSpec.apparatusConfig?.anchorX ?? 234, y: viewSpec.apparatusConfig?.anchorY ?? 28 }}
           ring={ropeRing(spec, profile, front).side} hands={[pose.farHand, pose.nearHand]} />}
@@ -2211,6 +2262,94 @@ export function ExerciseExecutionScene({
   const showForegroundRopeCable =
     viewSpec.apparatus === 'cable-single' && viewSpec.load === 'rope';
   const cfg = viewSpec.apparatusConfig ?? {};
+  const sideFaceDir = profile.faceDir ?? 1;
+  const leftForearmBehind = !overhead && (profile.farHand.x - profile.farElbow.x) * sideFaceDir < -3;
+  const rightForearmBehind = !overhead && (profile.nearHand.x - profile.nearElbow.x) * sideFaceDir < -3;
+  const rearOverheadRope =
+    showForegroundRopeCable &&
+    (spec.side.apparatusConfig?.anchorX ?? 234) < profile.shoulder.x &&
+    (cfg.anchorY ?? 24) < pose.head.y;
+
+  const frontUpperArms = (
+    <g data-part="upper-arms">
+      <Limb
+        a={pose.leftShoulder}
+        b={pose.leftElbow}
+        width={9}
+        fill="#434960"
+        stroke="#8B93B0"
+        highlight={leftActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
+        highlightOpacity={highlightOpacity}
+      />
+      <Limb
+        a={pose.rightShoulder}
+        b={pose.rightElbow}
+        width={9}
+        fill="#434960"
+        stroke="#8B93B0"
+        highlight={rightActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
+        highlightOpacity={highlightOpacity}
+      />
+      {activeSet.has('shoulders') && (
+        <>
+          {leftActive && <circle cx={pose.leftShoulder.x} cy={pose.leftShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
+          {rightActive && <circle cx={pose.rightShoulder.x} cy={pose.rightShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
+        </>
+      )}
+    </g>
+  );
+
+  const leftForearm = (
+    <g data-part="left-forearm">
+      <Limb
+        a={pose.leftElbow}
+        b={pose.leftHand}
+        width={7.5}
+        fill="#434960"
+        stroke="#8B93B0"
+        highlight={leftActive && activeSet.has('forearms')}
+        highlightOpacity={highlightOpacity}
+      />
+      {leftActive && activeSet.has('forearms') && (
+        <line
+          x1={leftForearmSeg[0].x}
+          y1={leftForearmSeg[0].y}
+          x2={leftForearmSeg[1].x}
+          y2={leftForearmSeg[1].y}
+          stroke={ACTIVE_FILL}
+          strokeOpacity={highlightOpacity}
+          strokeWidth="4.4"
+          strokeLinecap="round"
+        />
+      )}
+    </g>
+  );
+
+  const rightForearm = (
+    <g data-part="right-forearm">
+      <Limb
+        a={pose.rightElbow}
+        b={pose.rightHand}
+        width={7.5}
+        fill="#434960"
+        stroke="#8B93B0"
+        highlight={rightActive && activeSet.has('forearms')}
+        highlightOpacity={highlightOpacity}
+      />
+      {rightActive && activeSet.has('forearms') && (
+        <line
+          x1={rightForearmSeg[0].x}
+          y1={rightForearmSeg[0].y}
+          x2={rightForearmSeg[1].x}
+          y2={rightForearmSeg[1].y}
+          stroke={ACTIVE_FILL}
+          strokeOpacity={highlightOpacity}
+          strokeWidth="4.4"
+          strokeLinecap="round"
+        />
+      )}
+    </g>
+  );
   // Place the illustration in the plane of the torso, including the side plank.
   const torsoTransform = `matrix(${(pose.rightShoulder.x - pose.leftShoulder.x) / 40}
     ${(pose.rightShoulder.y - pose.leftShoulder.y) / 40}
@@ -2446,6 +2585,19 @@ export function ExerciseExecutionScene({
             height="8" rx="4" fill="#526078" stroke="#8390A3" />
         )}
         {legMachine && frontFeet}
+        {/* Corda traseira e antebraços dobrados atrás da cabeça/braços em 3D */}
+        {rearOverheadRope && (
+          <CableRope
+            anchor={{ x: cfg.anchorX ?? 160, y: cfg.anchorY ?? 20 }}
+            ring={ropeRing(spec, profile, front).front}
+            hands={[pose.leftHand, pose.rightHand]}
+          />
+        )}
+        {leftForearmBehind && leftForearm}
+        {rightForearmBehind && rightForearm}
+        {rearOverheadRope && leftForearmBehind && drawHand('left', pose.leftElbow, pose.leftHand)}
+        {rearOverheadRope && rightForearmBehind && drawHand('right', pose.rightElbow, pose.rightHand)}
+
         {/* Pescoço e Cabeça */}
         <Limb a={shoulderMid} b={pose.neck} width={7.4} fill="#373C4F" stroke="#78809A" />
         <Head head={pose.head} neck={pose.neck} endOn={viewSpec.endOn} />
@@ -2454,72 +2606,9 @@ export function ExerciseExecutionScene({
           <rect x={shoulderMid.x - 12} y={shoulderMid.y + 6} width="24" height="36" rx="5" fill="#293343" stroke="#657186" />
         )}
         {/* Braços */}
-        <Limb
-          a={pose.leftShoulder}
-          b={pose.leftElbow}
-          width={9}
-          fill="#434960"
-          stroke="#8B93B0"
-          highlight={leftActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
-          highlightOpacity={highlightOpacity}
-        />
-        <Limb
-          a={pose.rightShoulder}
-          b={pose.rightElbow}
-          width={9}
-          fill="#434960"
-          stroke="#8B93B0"
-          highlight={rightActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
-          highlightOpacity={highlightOpacity}
-        />
-        {activeSet.has('shoulders') && (
-          <>
-            {leftActive && <circle cx={pose.leftShoulder.x} cy={pose.leftShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
-            {rightActive && <circle cx={pose.rightShoulder.x} cy={pose.rightShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
-          </>
-        )}
-        <Limb
-          a={pose.leftElbow}
-          b={pose.leftHand}
-          width={7.5}
-          fill="#434960"
-          stroke="#8B93B0"
-          highlight={leftActive && activeSet.has('forearms')}
-          highlightOpacity={highlightOpacity}
-        />
-        {leftActive && activeSet.has('forearms') && (
-          <line
-            x1={leftForearmSeg[0].x}
-            y1={leftForearmSeg[0].y}
-            x2={leftForearmSeg[1].x}
-            y2={leftForearmSeg[1].y}
-            stroke={ACTIVE_FILL}
-            strokeOpacity={highlightOpacity}
-            strokeWidth="4.4"
-            strokeLinecap="round"
-          />
-        )}
-        <Limb
-          a={pose.rightElbow}
-          b={pose.rightHand}
-          width={7.5}
-          fill="#434960"
-          stroke="#8B93B0"
-          highlight={rightActive && activeSet.has('forearms')}
-          highlightOpacity={highlightOpacity}
-        />
-        {rightActive && activeSet.has('forearms') && (
-          <line
-            x1={rightForearmSeg[0].x}
-            y1={rightForearmSeg[0].y}
-            x2={rightForearmSeg[1].x}
-            y2={rightForearmSeg[1].y}
-            stroke={ACTIVE_FILL}
-            strokeOpacity={highlightOpacity}
-            strokeWidth="4.4"
-            strokeLinecap="round"
-          />
-        )}
+        {frontUpperArms}
+        {!leftForearmBehind && leftForearm}
+        {!rightForearmBehind && rightForearm}
 
         {/* Primeiro plano do Leg Press 45°: pernas à frente do tronco + plataforma móvel sob os pés */}
         {isLegPressFront && (
@@ -2547,8 +2636,13 @@ export function ExerciseExecutionScene({
           <line x1={cfg.anchorX} y1={cfg.anchorY} x2={midPoint(pose.leftHand, pose.rightHand).x}
             y2={pose.leftHand.y} stroke="#A6B3C8" strokeWidth="1.8" />
         )}
-        {showForegroundRopeCable && <CableRope anchor={{ x: cfg.anchorX ?? 160, y: cfg.anchorY ?? 24 }}
-          ring={ropeRing(spec, profile, front).front} hands={[pose.leftHand, pose.rightHand]} />}
+        {showForegroundRopeCable && !rearOverheadRope && (
+          <CableRope
+            anchor={{ x: cfg.anchorX ?? 160, y: cfg.anchorY ?? 24 }}
+            ring={ropeRing(spec, profile, front).front}
+            hands={[pose.leftHand, pose.rightHand]}
+          />
+        )}
 
         {/* Carga + Mãos/Pegada */}
         {spec.exerciseId === 'ex-remada-maquina-aberta' && [pose.leftHand, pose.rightHand].map((hand, i) => (
@@ -2562,10 +2656,12 @@ export function ExerciseExecutionScene({
           />
         )}
 
-        {viewSpec.load === 'dumbbell-shared' ? <Head head={pose.head} neck={pose.neck} /> : <>
-          {drawHand('left', pose.leftElbow, pose.leftHand)}
-          {drawHand('right', pose.rightElbow, pose.rightHand)}
-        </>}
+        {viewSpec.load !== 'dumbbell-shared' && (
+          <>
+            {!(rearOverheadRope && leftForearmBehind) && drawHand('left', pose.leftElbow, pose.leftHand)}
+            {!(rearOverheadRope && rightForearmBehind) && drawHand('right', pose.rightElbow, pose.rightHand)}
+          </>
+        )}
         </>}
 
         {/* Setas de movimento */}

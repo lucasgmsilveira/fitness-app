@@ -51,10 +51,10 @@ Verificar início, transição, contração e retorno. Os pontos de apoio mantê
 | Flexão de punho com halteres | Antebraços fixos sobre as coxas, punhos e halteres flexionam para cima em pegada supinada. | Mãos sobem e descem apenas pelo movimento dos punhos, antebraços imóveis. |
 | Extensão de punho com halteres | Antebraços fixos nas coxas em pegada pronada, dorso das mãos eleva os halteres. | Punhos estendem simetricamente além dos joelhos mantendo antebraços apoiados. |
 | Rosca inversa com halteres | Cotovelos estáveis ao lado do tronco, antebraços sobem em pegada pronada destacando o antebraço. | Braços sobem em paralelo com anilhas laterais e punhos alinhados. |
-| Suspensão na barra (Dead Hang) | Braços totalmente estendidos segurando a barra, pés suspensos sem tocar o chão e leve encaixe escapular. | Pegada pronada firme na barra fixa superior, corpo suspenso e alinhado. |
+| Suspensão na barra (Dead Hang) | Braços totalmente estendidos segurando a barra, pés suspensos sem tocar o chão e sustentação isométrica firme. | Pegada pronada firme na barra fixa superior, corpo suspenso e imóvel com ombros baixos. |
 | Rosca direta na polia baixa | Cabo sai da roldana baixa até a barra reta à frente das coxas em arco controlado. | Barra reta centralizada ligada à polia baixa, cotovelos junto ao tronco. |
 | Rosca concentrada sentado | Braço ativo apoiado na face interna da coxa, halter sobe em arco até próximo ao ombro. | Apenas o braço ativo destacado segura o halter entre as coxas afastadas; mão livre apoiada. |
-| Tríceps francês na polia (corda) | Roldana traseira elevada passa o cabo acima da cabeça sem tocá-la; extensão à frente/cima até 100%. | Corda ligada acima/atrás da cabeça estende para cima até contração máxima em 100%. |
+| Tríceps francês na polia (corda) | Roldana alta atrás passa o cabo sempre acima da cabeça; extensão para cima até 100%. | Corda ligada acima/atrás da cabeça estende para cima mantendo a polia acima da cabeça. |
 | Mergulho na máquina | Costas apoiadas, alavancas laterais acompanham as mãos na extensão dos cotovelos para baixo. | Alavancas bilaterais em pegada neutra descem junto ao tronco mantendo ombros baixos. |
 | Supino inclinado na máquina | Costas apoiadas no encosto inclinado, alavancas empurram para frente e para cima. | Mãos convergem levemente à altura do peitoral superior ligadas às alavancas. |
 | Flexão de braços (apoio) | Corpo em prancha neutra desce em bloco único mantendo mãos fixas no colchonete. | De cima (prono), nuca visível e cotovelos dobram a ~45° com mãos fixas. |
@@ -82,3 +82,5 @@ Verificar início, transição, contração e retorno. Os pontos de apoio mantê
 Os recortes mostram cinco posições da ida, da posição inicial até o fim do movimento. No tríceps testa, a posição inicial é a flexão ao lado das têmporas. Leia essa linha da direita para a esquerda para acompanhar a descida dos halteres. [Comparativo dos oito movimentos](./animacoes-revisao.png)
 
 Em `app/`, `npm test` verifica as trajetórias em 101 posições por exercício, a ordem de sobreposição, a orientação dos pesos e a seleção de câmera nos modos de animação e de fases.
+
+Para consultar o catálogo histórico de erros de geometria, renderização, cabos e pipeline (com causas raiz, soluções e checklist preventivo), veja [guia-erros-e-boas-praticas-animacoes.md](./guia-erros-e-boas-praticas-animacoes.md).

@@ -939,7 +939,7 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     primaryMuscles: ['triceps'],
     secondaryMuscles: ['abs'],
     executionSteps: [
-      'De costas para a polia ajustada na altura média/baixa, segure a corda acima e atrás da cabeça.',
+      'De costas para a polia ajustada na altura alta (acima da cabeça), segure a corda acima e atrás da cabeça.',
       'Adote base alternada (um pé à frente do outro) com leve inclinação neutra e abdômen travado.',
       'Mantendo os cotovelos apontados à frente/cima e estáveis, estenda os braços separando levemente as pontas da corda.',
       'Retorne controlando o cabo atrás da cabeça para alongar a cabeça longa do tríceps.',

@@ -11,8 +11,10 @@ Este documento orienta desenvolvedores e agentes de IA que precisarem manter, co
 app/
 ├── .github/workflows/deploy-pages.yml  # Pipeline automático para GitHub Pages
 ├── docs/
-│   ├── ARQUITETURA.md                  # Este documento
-│   └── DEPLOY-GITHUB-PAGES.md          # Guia de publicação e instalação no Android
+│   ├── ARQUITETURA.md                              # Este documento
+│   ├── DEPLOY-GITHUB-PAGES.md                      # Guia de publicação e instalação no Android
+│   ├── criterios-animacoes.md                      # Critérios visuais das câmeras por exercício
+│   └── guia-erros-e-boas-praticas-animacoes.md     # Catálogo de erros, causas e prevenção em animações SVG
 ├── public/                             # Ícones PNG/SVG estáticos da PWA
 ├── scripts/
 │   └── generate-icons.mjs              # Gerador Node puro dos ícones PNG (sem deps externas)
