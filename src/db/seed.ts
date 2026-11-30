@@ -19,12 +19,13 @@ export {
   INITIAL_FOODS,
   SEED_TIMESTAMP_V1,
 };
-export const CURRENT_SEED_VERSION = '9';
+export const CURRENT_SEED_VERSION = '10';
 export const SEED_TIMESTAMP_V4 = '2026-11-23T20:15:00.000Z';
 export const SEED_TIMESTAMP_V6 = '2026-11-29T22:00:00.000Z';
 export const SEED_TIMESTAMP_V7 = '2026-11-30T09:00:00.000Z';
 export const SEED_TIMESTAMP_V8 = '2026-11-30T14:00:00.000Z';
 export const SEED_TIMESTAMP_V9 = '2026-11-30T18:00:00.000Z';
+export const SEED_TIMESTAMP_V10 = '2026-11-30T21:00:00.000Z';
 
 export const INITIAL_PROGRAM: WorkoutProgram = {
   id: DEFAULT_PROGRAM_ID,
@@ -707,15 +708,37 @@ export function appendTendonSuggestionsToRoutine(
   };
 }
 
+// Meta diária padrão (editável em Nutrição → Metas).
+// 115 g P (460 kcal) + 80 g G (720 kcal, ~25%) + 430 g C (1720 kcal) = 2900 kcal.
 export const INITIAL_GOAL: NutritionGoal = {
   id: 'default',
-  calories: 2200,
-  protein: 150,
-  carbs: 240,
-  fat: 70,
+  calories: 2900,
+  protein: 115,
+  carbs: 430,
+  fat: 80,
   waterMl: 2500,
-  updatedAt: SEED_TIMESTAMP_V1,
+  updatedAt: SEED_TIMESTAMP_V10,
 };
+
+/** Meta padrão das versões ≤ 9; usada para migrar apenas metas não editadas. */
+const LEGACY_GOAL_V1 = { calories: 2200, protein: 150, carbs: 240, fat: 70 };
+
+async function upgradeUntouchedDefaultGoal(db: GymLogDB): Promise<void> {
+  const current = await db.nutritionGoals.get('default');
+  if (!current) {
+    await db.nutritionGoals.put(INITIAL_GOAL);
+    return;
+  }
+  const isUntouchedLegacy =
+    current.updatedAt === SEED_TIMESTAMP_V1 &&
+    current.calories === LEGACY_GOAL_V1.calories &&
+    current.protein === LEGACY_GOAL_V1.protein &&
+    current.carbs === LEGACY_GOAL_V1.carbs &&
+    current.fat === LEGACY_GOAL_V1.fat;
+  if (isUntouchedLegacy) {
+    await db.nutritionGoals.put({ ...INITIAL_GOAL, waterMl: current.waterMl });
+  }
+}
 
 async function upsertMissingCatalogExercises(db: GymLogDB, upgradeLegacy = true): Promise<void> {
   const existingExercises = await db.exercises.toArray();
@@ -884,8 +907,8 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
           await db.nutritionGoals.put(INITIAL_GOAL);
         }
       } else {
-        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v8 -> v9) sem apagar edições
-        const isPreV4 = !['4', '5', '6', '7', '8'].includes(versionAgain?.value ?? '');
+        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v9 -> v10) sem apagar edições
+        const isPreV4 = !['4', '5', '6', '7', '8', '9'].includes(versionAgain?.value ?? '');
         await upsertMissingCatalogExercises(db, isPreV4);
         if (isPreV4) {
           await upsertCatalogFoods(db);
@@ -950,6 +973,7 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
         }
 
         await ensureRoutineProgramLinksAndActive(db);
+        await upgradeUntouchedDefaultGoal(db);
       }
 
       await db.appMeta.put({ key: 'seeded', value: 'true' });

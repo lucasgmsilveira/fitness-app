@@ -8,6 +8,7 @@ import {
   CURRENT_SEED_VERSION,
   ensureInitialSeed,
   INITIAL_EXERCISES,
+  INITIAL_GOAL,
   INITIAL_FOODS,
   SEED_TIMESTAMP_V1,
   SEED_TIMESTAMP_V4,
@@ -46,6 +47,27 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
       name: 'Remada Apoiada no Banco', equipment: 'Halteres', notes: 'Meu ajuste do banco',
     });
     expect(await testDb.exercises.get('ex-remada-maquina-aberta')).toMatchObject({ equipment: 'Máquina' });
+  });
+
+  it('migra a meta nutricional padrão v9 intocada e preserva meta editada', async () => {
+    await ensureInitialSeed(testDb);
+    const legacy = {
+      id: 'default', calories: 2200, protein: 150, carbs: 240, fat: 70, waterMl: 3000,
+      updatedAt: SEED_TIMESTAMP_V1,
+    };
+    await testDb.nutritionGoals.put(legacy);
+    await testDb.appMeta.put({ key: 'seedVersion', value: '9' });
+    await ensureInitialSeed(testDb);
+    expect(await testDb.nutritionGoals.get('default')).toMatchObject({
+      calories: 2900, protein: 115, carbs: 430, fat: 80, waterMl: 3000,
+    });
+    expect(INITIAL_GOAL.protein * 4 + INITIAL_GOAL.carbs * 4 + INITIAL_GOAL.fat * 9).toBe(2900);
+
+    const edited = { ...legacy, calories: 2500, updatedAt: '2026-11-25T10:00:00.000Z' };
+    await testDb.nutritionGoals.put(edited);
+    await testDb.appMeta.put({ key: 'seedVersion', value: '9' });
+    await ensureInitialSeed(testDb);
+    expect(await testDb.nutritionGoals.get('default')).toEqual(edited);
   });
 
   it('popula catálogo completo e as 4 rotinas A/B/C/D de forma idempotente', async () => {
