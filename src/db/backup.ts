@@ -189,7 +189,9 @@ export function downloadBackupFile(payload: BackupPayload): string {
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // Captura a API no momento da chamada: o timer não depende do global ainda existir/estar igual depois.
+  const urlApi = URL;
+  setTimeout(() => urlApi.revokeObjectURL(url), 1000);
 
   return filename;
 }
