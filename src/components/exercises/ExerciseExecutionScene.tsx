@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Eye, Pause, Play } from 'lucide-react';
 import {
   exerciseViews,
+  interpolateScalar,
   type ActiveBodyRegion,
   type AnimationView,
   type ApparatusConfig,
@@ -58,6 +59,7 @@ function resolveFrontCableTargets(
 ): Point2D[] {
   if (cfg.cableHand === 'left') return [pose.leftHand];
   if (cfg.cableHand === 'right') return [pose.rightHand];
+  if (cfg.cableHand === 'center') return [midPoint(pose.leftHand, pose.rightHand)];
   if (cfg.cableHand === 'both') {
     const handDist = Math.hypot(
       pose.leftHand.x - pose.rightHand.x,
@@ -77,6 +79,7 @@ function resolveFrontCableTargets(
 
 function resolveSideCableTargets(pose: SidePose, cfg: ApparatusConfig): Point2D[] {
   if (cfg.cableHand === 'far') return [pose.farHand];
+  if (cfg.cableHand === 'center') return [midPoint(pose.farHand, pose.nearHand)];
   if (cfg.cableHand === 'both') return [pose.farHand, pose.nearHand];
   return [pose.nearHand];
 }
@@ -140,16 +143,19 @@ function SideTorso({
   faceDir,
   activeSet,
   highlightOpacity,
+  archOffset = 0,
 }: {
   shoulder: Point2D;
   hip: Point2D;
   faceDir: 1 | -1;
   activeSet: Set<ActiveBodyRegion>;
   highlightOpacity: number;
+  archOffset?: number;
 }) {
   const length = Math.max(1, Math.hypot(hip.x - shoulder.x, hip.y - shoulder.y));
   const angle = (Math.atan2(hip.y - shoulder.y, hip.x - shoulder.x) * 180) / Math.PI;
   const torsoDepth = 22;
+  const arch = archOffset / torsoDepth;
 
   // In this local frame (+x from shoulder -> hip), local -y is always the anterior (chest/abs)
   // side matching Head's `facing` across upright, inclined, supine and prone poses.
@@ -158,9 +164,9 @@ function SideTorso({
       <g transform={`scale(${length} ${torsoDepth * faceDir})`}>
         {/* Base anatomical side torso */}
         <path
-          d="M0 -.34 C.16 -.62 .36 -.61 .50 -.45 C.66 -.35 .84 -.37 .98 -.34
-             C1.09 -.25 1.11 .28 .98 .45 C.80 .50 .64 .29 .46 .35
-             C.28 .44 .12 .46 0 .34 Q-.10 0 0 -.34Z"
+          d={`M0 -.34 C.16 ${-.62 + arch * 0.55} .36 ${-.61 + arch * 0.85} .50 ${-.45 + arch} C.66 ${-.35 + arch * 0.85} .84 ${-.37 + arch * 0.5} .98 -.34
+             C1.09 -.25 1.11 .28 .98 .45 C.80 ${.50 + arch * 0.55} .64 ${.29 + arch} .46 ${.35 + arch}
+             C.28 ${.44 + arch * 0.8} .12 ${.46 + arch * 0.45} 0 .34 Q-.10 0 0 -.34Z`}
           fill="#3E465B"
           stroke="#808BA4"
           strokeWidth="1.15"
@@ -168,14 +174,14 @@ function SideTorso({
         />
         {/* Subtle anterior ribcage shading */}
         <path
-          d="M.08 -.28 C.20 -.54 .38 -.54 .48 -.40 C.38 -.22 .22 -.14 .08 -.28Z"
+          d={`M.08 -.28 C.20 ${-.54 + arch * 0.45} .38 ${-.54 + arch * 0.7} .48 ${-.40 + arch * 0.8} C.38 ${-.22 + arch * 0.65} .22 ${-.14 + arch * 0.4} .08 -.28Z`}
           fill={activeSet.has('chest') ? ACTIVE_FILL : '#56617A'}
           opacity={activeSet.has('chest') ? highlightOpacity : 0.65}
         />
         {/* Abdomen / obliques */}
         {(activeSet.has('abs') || activeSet.has('obliques')) && (
           <path
-            d="M.44 -.38 C.60 -.32 .76 -.33 .86 -.30 L.84 -.04 C.68 -.05 .52 -.08 .43 -.12Z"
+            d={`M.44 ${-.38 + arch * 0.85} C.60 ${-.32 + arch * 0.9} .76 ${-.33 + arch * 0.6} .86 ${-.30 + arch * 0.35} L.84 ${-.04 + arch * 0.35} C.68 ${-.05 + arch * 0.7} .52 ${-.08 + arch * 0.85} .43 ${-.12 + arch * 0.85}Z`}
             fill={activeSet.has('abs') ? ACTIVE_FILL : ACTIVE_ACCENT}
             opacity={highlightOpacity}
           />
@@ -183,7 +189,7 @@ function SideTorso({
         {/* Upper back / lats / traps */}
         {(activeSet.has('lats') || activeSet.has('upper-back') || activeSet.has('traps')) && (
           <path
-            d="M.06 .06 C.20 .04 .42 .05 .58 .12 C.52 .30 .30 .41 .08 .33Z"
+            d={`M.06 ${.06 + arch * 0.25} C.20 ${.04 + arch * 0.5} .42 ${.05 + arch * 0.85} .58 ${.12 + arch * 0.85} C.52 ${.30 + arch * 0.85} .30 ${.41 + arch * 0.65} .08 ${.33 + arch * 0.25}Z`}
             fill={ACTIVE_FILL}
             opacity={highlightOpacity}
           />
@@ -191,7 +197,7 @@ function SideTorso({
         {/* Lower back */}
         {activeSet.has('lower-back') && (
           <path
-            d="M.54 .08 C.66 .07 .78 .10 .84 .16 C.80 .33 .68 .37 .54 .28Z"
+            d={`M.54 ${.08 + arch * 0.85} C.66 ${.07 + arch * 0.85} .78 ${.10 + arch * 0.6} .84 ${.16 + arch * 0.4} C.80 ${.33 + arch * 0.55} .68 ${.37 + arch * 0.8} .54 ${.28 + arch * 0.85}Z`}
             fill={ACTIVE_FILL}
             opacity={highlightOpacity}
           />
@@ -445,12 +451,15 @@ function SharedDumbbell({ hand, profile, view }: { hand: Point2D; profile: SideP
 }
 
 function PallofOverhead({ pose, cfg }: { pose: FrontPose; cfg: ApparatusConfig }) {
-  const hands = midPoint(pose.leftHand, pose.rightHand);
+  const singleRight = cfg.cableHand === 'right';
+  const singleLeft = cfg.cableHand === 'left';
+  const hands = singleRight ? pose.rightHand : singleLeft ? pose.leftHand : midPoint(pose.leftHand, pose.rightHand);
   const anchor = { x: cfg.anchorX ?? 52, y: cfg.anchorY ?? 111 };
   const shoulders = midPoint(pose.leftShoulder, pose.rightShoulder);
+  const towerX = anchor.x < 160 ? anchor.x - 21 : anchor.x - 4;
   return (
     <g>
-      <rect x={anchor.x - 21} y={anchor.y - 30} width="25" height="60" rx="6" fill="#262E3D" stroke="#526078" />
+      <rect x={towerX} y={anchor.y - 30} width="25" height="60" rx="6" fill="#262E3D" stroke="#526078" />
       {[pose.leftFoot, pose.rightFoot].map((foot, i) => (
         <ellipse key={i} cx={foot.x} cy={foot.y - 4} rx="5.2" ry="12" fill="#414B5F" stroke="#8390A6" />
       ))}
@@ -459,10 +468,14 @@ function PallofOverhead({ pose, cfg }: { pose: FrontPose; cfg: ApparatusConfig }
         <Limb a={pose[`${side}Shoulder`]} b={pose[`${side}Elbow`]} width={9} fill="#485269" stroke="#939DB1" />
         <Limb a={pose[`${side}Elbow`]} b={pose[`${side}Hand`]} width={7.5} fill="#485269" stroke="#939DB1" />
       </g>)}
-      <path d={`M${anchor.x} ${anchor.y} L${hands.x - 6} ${hands.y}`} fill="none" stroke="#B0BBCE" strokeWidth="2" />
+      <path d={`M${anchor.x} ${anchor.y} L${hands.x + (anchor.x < hands.x ? -6 : 6)} ${hands.y}`} fill="none" stroke="#B0BBCE" strokeWidth="2" />
       <circle cx={anchor.x} cy={anchor.y} r="4.5" fill="#93A2B6" />
-      <path d={`M${hands.x - 7} ${hands.y} h14`} stroke="#E4EBF4" strokeWidth="4" strokeLinecap="round" />
-      <HandGrip elbow={pose.leftElbow} hand={pose.leftHand} grip="neutral" role="left" />
+      {singleRight || singleLeft ? (
+        <rect x={hands.x - 2.5} y={hands.y - 6} width="5" height="12" rx="2" fill="#E4EBF4" stroke="#18181B" strokeWidth="1" />
+      ) : (
+        <path d={`M${hands.x - 7} ${hands.y} h14`} stroke="#E4EBF4" strokeWidth="4" strokeLinecap="round" />
+      )}
+      <HandGrip elbow={pose.leftElbow} hand={pose.leftHand} grip={singleRight ? 'open' : 'neutral'} role="left" />
       <HandGrip elbow={pose.rightElbow} hand={pose.rightHand} grip="neutral" role="right" />
       <path d={`M${pose.head.x - 4} ${pose.head.y - 9} l4 -7 4 7Z`} fill="#C2AEA4" stroke="#AD998D" />
       <ellipse cx={pose.head.x} cy={pose.head.y} rx="12" ry="4.2" fill="#C2AEA4" />
@@ -572,7 +585,30 @@ function renderSideApparatus(
           <rect x={sx - 16} y="76" width="12" height="114" rx="4" fill="#1B1F2A" />
           <line x1={px} y1={py} x2="230" y2={py} strokeWidth="6" />
           <rect x="218" y="42" width="20" height="148" rx="4" fill="#1B1F2A" />
-          <rect x={sx - 6} y={sy - 60} width="10" height="62" rx="4" fill="#252B3B" />
+          {cfg.inclineBack ? (
+            <>
+              <line
+                x1={viewSpec.start.neck.x - 10}
+                y1={viewSpec.start.neck.y + 4}
+                x2={sx + 8}
+                y2={sy + 4}
+                stroke="#252B3B"
+                strokeWidth="11"
+                strokeLinecap="round"
+              />
+              <line
+                x1={viewSpec.start.neck.x - 10}
+                y1={viewSpec.start.neck.y + 4}
+                x2={sx + 8}
+                y2={sy + 4}
+                stroke="#3E465C"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+              />
+            </>
+          ) : (
+            <rect x={sx - 6} y={sy - 60} width="10" height="62" rx="4" fill="#252B3B" />
+          )}
           <rect x={sx} y={sy} width="46" height="10" rx="4" fill="#252B3B" />
           <line x1={sx + 18} y1={sy + 10} x2={sx + 18} y2="190" strokeWidth="4" />
           <line
@@ -795,7 +831,10 @@ function renderSideApparatus(
     case 'cable-single': {
       const ax = cfg.anchorX ?? 234;
       const ay = cfg.anchorY ?? 28;
-      const targets = viewSpec.load === 'rope' ? [] : resolveSideCableTargets(pose, cfg);
+      const footAnchor = cfg.cableFoot
+        ? pose[cfg.cableFoot === 'far' ? 'farFoot' : 'nearFoot']
+        : null;
+      const targets = viewSpec.load === 'rope' || footAnchor ? [] : resolveSideCableTargets(pose, cfg);
       return (
         <g stroke="#394052" strokeWidth="1.4">
           <rect
@@ -807,6 +846,19 @@ function renderSideApparatus(
             fill="#1B1F2A"
           />
           <circle cx={ax} cy={ay} r="4.5" fill="#6B7280" stroke="none" />
+          {footAnchor && (
+            <>
+              <line
+                x1={ax}
+                y1={ay}
+                x2={footAnchor.x}
+                y2={footAnchor.y - 3}
+                stroke="#94A3B8"
+                strokeWidth="1.8"
+              />
+              <circle cx={footAnchor.x} cy={footAnchor.y - 3} r="4.2" fill="#475569" stroke="#CBD5E1" strokeWidth="1.2" />
+            </>
+          )}
           {targets.map((pt, idx) => (
             <line
               key={idx}
@@ -1058,6 +1110,67 @@ function renderSideApparatus(
           />
         </g>
       );
+    case 'pullup-bar': {
+      const ax = cfg.anchorX ?? 160;
+      const ay = cfg.anchorY ?? 26;
+      const postX = cfg.benchX ?? 206;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={postX} y="20" width="10" height="170" rx="4" fill="#1B1F2A" />
+          <line x1={ax} y1={ay} x2={postX + 5} y2={ay} stroke="#2C3446" strokeWidth="5.5" strokeLinecap="round" />
+          <circle cx={ax} cy={ay} r="4.2" fill="#CBD5E1" stroke="#475569" strokeWidth="1.2" />
+        </g>
+      );
+    }
+    case 'dip-machine': {
+      const sx = cfg.seatX ?? 116;
+      const sy = cfg.seatY ?? 140;
+      const px = cfg.pivotX ?? 102;
+      const py = cfg.pivotY ?? 94;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={px - 6} y="56" width="12" height="134" rx="4" fill="#1B1F2A" />
+          <rect x={sx - 6} y={sy - 60} width="10" height="62" rx="4" fill="#252B3B" />
+          <rect x={sx} y={sy} width="46" height="10" rx="4" fill="#252B3B" />
+          <line x1={sx + 20} y1={sy + 10} x2={sx + 20} y2="190" strokeWidth="4" />
+          <line
+            x1={px}
+            y1={py}
+            x2={pose.nearHand.x}
+            y2={pose.nearHand.y}
+            stroke="#59637D"
+            strokeWidth="3.6"
+            strokeLinecap="round"
+          />
+          <rect x={pose.nearHand.x - 2.5} y={pose.nearHand.y - 6.5} width="5" height="13" rx="2" fill="#E2E8F0" stroke="#18181B" strokeWidth="1" />
+          <circle cx={px} cy={py} r="4.5" fill="#7A869E" stroke="none" />
+          <circle cx={px} cy={py} r="1.8" fill="#CBD5E1" stroke="none" />
+        </g>
+      );
+    }
+    case 'step-box': {
+      const bx = cfg.benchX ?? 142;
+      const by = cfg.benchY ?? 150;
+      const bw = cfg.boxWidth ?? 52;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={bx} y={by} width={bw} height={Math.max(10, 190 - by)} rx="4" fill="#232836" />
+          <rect x={bx - 2} y={by} width={bw + 4} height="8" rx="3" fill="#323A4F" />
+        </g>
+      );
+    }
+    case 'single-calf-step': {
+      const bx = cfg.benchX ?? 146;
+      const by = cfg.benchY ?? 182;
+      const rx = cfg.anchorX ?? 198;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={bx} y={by} width="32" height={Math.max(6, 190 - by)} rx="3" fill="#334155" />
+          <rect x={rx} y="78" width="8" height="112" rx="3" fill="#1B1F2A" />
+          <line x1={rx - 10} y1="78" x2={rx + 4} y2="78" stroke="#64748B" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      );
+    }
     default: {
       const _exhaustive: never = preset;
       return _exhaustive;
@@ -1205,7 +1318,6 @@ function renderFrontApparatus(
       const sy = cfg.seatY ?? 138;
       return (
         <g stroke="#394052" strokeWidth="1.4">
-          <rect x={sx - 16} y="66" width="32" height="60" rx="6" fill="#252B3B" />
           <rect x={sx - 24} y={sy} width="48" height="10" rx="4" fill="#252B3B" />
           <line x1={sx - 12} y1={sy + 10} x2={sx - 16} y2="190" strokeWidth="4" />
           <line x1={sx + 12} y1={sy + 10} x2={sx + 16} y2="190" strokeWidth="4" />
@@ -1272,7 +1384,10 @@ function renderFrontApparatus(
       const ay = cfg.anchorY ?? 112;
       const isCenteredTower = Math.abs(ax - 160) < 16;
       const towerX = isCenteredTower ? ax - 7 : ax < 160 ? ax - 14 : ax + 2;
-      const targets = viewSpec.load === 'rope' || exerciseId === 'ex-pallof-press'
+      const footAnchor = cfg.cableFoot
+        ? pose[cfg.cableFoot === 'left' ? 'leftFoot' : 'rightFoot']
+        : null;
+      const targets = viewSpec.load === 'rope' || exerciseId === 'ex-pallof-press' || footAnchor
         ? [] : resolveFrontCableTargets(pose, cfg, exerciseId, ax, ay);
       return (
         <g stroke="#394052" strokeWidth="1.4">
@@ -1285,6 +1400,19 @@ function renderFrontApparatus(
             fill="#1B1F2A"
           />
           <circle cx={ax} cy={ay} r="4.5" fill="#6B7280" stroke="none" />
+          {footAnchor && (
+            <>
+              <line
+                x1={ax}
+                y1={ay}
+                x2={footAnchor.x}
+                y2={footAnchor.y - 3}
+                stroke="#94A3B8"
+                strokeWidth="1.7"
+              />
+              <circle cx={footAnchor.x} cy={footAnchor.y - 3} r="4.2" fill="#475569" stroke="#CBD5E1" strokeWidth="1.2" />
+            </>
+          )}
           {targets.map((pt, idx) => (
             <line
               key={idx}
@@ -1537,6 +1665,56 @@ function renderFrontApparatus(
           />
         </g>
       );
+    case 'pullup-bar': {
+      const ay = cfg.anchorY ?? 26;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x="64" y="20" width="12" height="170" rx="4" fill="#1B1F2A" />
+          <rect x="244" y="20" width="12" height="170" rx="4" fill="#1B1F2A" />
+          <line x1="68" y1={ay} x2="252" y2={ay} stroke="#CBD5E1" strokeWidth="5" strokeLinecap="round" />
+        </g>
+      );
+    }
+    case 'dip-machine': {
+      const sx = cfg.seatX ?? 160;
+      const sy = cfg.seatY ?? 138;
+      const py = cfg.pivotY ?? 98;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x="82" y="42" width="12" height="148" rx="4" fill="#1B1F2A" />
+          <rect x="226" y="42" width="12" height="148" rx="4" fill="#1B1F2A" />
+          <rect x={sx - 18} y="68" width="36" height="68" rx="6" fill="#252B3B" />
+          <rect x={sx - 24} y={sy} width="48" height="10" rx="4" fill="#252B3B" />
+          <line x1={sx} y1={sy + 10} x2={sx} y2="190" strokeWidth="4" />
+          <line x1="94" y1={py} x2={pose.leftHand.x} y2={pose.leftHand.y} stroke="#59637D" strokeWidth="3.4" strokeLinecap="round" />
+          <line x1="226" y1={py} x2={pose.rightHand.x} y2={pose.rightHand.y} stroke="#59637D" strokeWidth="3.4" strokeLinecap="round" />
+          <rect x={pose.leftHand.x - 2.5} y={pose.leftHand.y - 6.5} width="5" height="13" rx="2" fill="#E2E8F0" stroke="#18181B" strokeWidth="1" />
+          <rect x={pose.rightHand.x - 2.5} y={pose.rightHand.y - 6.5} width="5" height="13" rx="2" fill="#E2E8F0" stroke="#18181B" strokeWidth="1" />
+        </g>
+      );
+    }
+    case 'step-box': {
+      const bx = cfg.benchX ?? 160;
+      const by = cfg.benchY ?? 150;
+      const bw = cfg.boxWidth ?? 86;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x={bx - bw / 2} y={by} width={bw} height={Math.max(10, 190 - by)} rx="4" fill="#232836" />
+          <rect x={bx - bw / 2 - 2} y={by} width={bw + 4} height="8" rx="3" fill="#323A4F" />
+        </g>
+      );
+    }
+    case 'single-calf-step': {
+      const by = cfg.benchY ?? 182;
+      const rx = cfg.anchorX ?? 108;
+      return (
+        <g stroke="#394052" strokeWidth="1.4">
+          <rect x="156" y={by} width="34" height={Math.max(6, 190 - by)} rx="3" fill="#334155" />
+          <rect x={rx} y="78" width="8" height="112" rx="3" fill="#1B1F2A" />
+          <line x1={rx} y1="78" x2={rx + 14} y2="78" stroke="#64748B" strokeWidth="4" strokeLinecap="round" />
+        </g>
+      );
+    }
     default: {
       const _exhaustive: never = preset;
       return _exhaustive;
@@ -1552,6 +1730,7 @@ function renderSideLoad(load: LoadStyle, pose: SidePose, viewSpec: SideViewSpec)
     case 'none':
       return null;
     case 'dumbbell-shared':
+    case 'dumbbell-shared-front':
     case 'dumbbells':
     case 'dumbbell-near':
       return null; // Drawn together with the gripping hand at its own depth.
@@ -1656,6 +1835,7 @@ function renderFrontLoad(
     case 'none':
       return null;
     case 'dumbbell-shared':
+    case 'dumbbell-shared-front':
     case 'dumbbells':
     case 'dumbbell-near':
       return null; // Drawn together with the gripping hand at its own depth.
@@ -1759,19 +1939,53 @@ export function ExerciseExecutionScene({
   const arrowId = useId();
   const activeView: AnimationView = view ?? spec.defaultView;
   const activeSet = new Set<ActiveBodyRegion>(spec.activeHighlights);
-  const isCalf = spec.side.apparatus === 'seated-calf' || spec.side.apparatus === 'standing-calf';
+  const isDualCalf = spec.side.apparatus === 'seated-calf' || spec.side.apparatus === 'standing-calf';
+  const isSingleCalf = spec.side.apparatus === 'single-calf-step';
   const highlightOpacity = 0.52 + 0.43 * progress;
   const { side: profile, front } = executionPose(spec, progress);
+  const wristRad = spec.side.wristAngleDeg
+    ? (interpolateScalar(spec.side.wristAngleDeg, progress) * Math.PI) / 180
+    : 0;
+  const archOffset = spec.side.spineArch ? interpolateScalar(spec.side.spineArch, progress) : 0;
+
   function drawHand(role: 'near' | 'far' | 'left' | 'right', elbow: Point2D, hand: Point2D) {
     const inProfile = role === 'near' || role === 'far';
     const viewSpec = inProfile ? spec.side : spec.front;
-    const grip = <HandGrip elbow={elbow} hand={hand} grip={viewSpec.grip} role={role} dimmed={role === 'far'} />;
+    let handOrigin = elbow;
+    let handPos = hand;
+    if (spec.side.wristAngleDeg) {
+      if (inProfile) {
+        const forearmAngle = Math.atan2(hand.y - elbow.y, hand.x - elbow.x);
+        const targetAngle = forearmAngle + wristRad;
+        handOrigin = hand;
+        handPos = { x: hand.x + 7.5 * Math.cos(targetAngle), y: hand.y + 7.5 * Math.sin(targetAngle) };
+      } else {
+        handOrigin = hand;
+        handPos = { x: hand.x, y: hand.y + 7.5 * Math.sin(wristRad) };
+      }
+    }
+    const grip = (
+      <>
+        {spec.side.wristAngleDeg && (
+          <line
+            x1={hand.x}
+            y1={hand.y}
+            x2={handPos.x}
+            y2={handPos.y}
+            stroke={role === 'far' ? '#736867' : '#C9B5AA'}
+            strokeWidth="4.2"
+            strokeLinecap="round"
+          />
+        )}
+        <HandGrip elbow={handOrigin} hand={handPos} grip={viewSpec.grip} role={role} dimmed={role === 'far'} />
+      </>
+    );
     const loaded = viewSpec.load === 'dumbbells' || (viewSpec.load === 'dumbbell-near' &&
       (role === 'near' || role === (viewSpec.apparatusConfig?.cableHand ?? 'right')));
     if (!loaded) return grip;
     const limb = role === 'far' || role === 'left' ? 'far' : 'near';
     const axis = dumbbellAxis(spec, activeView, profile[`${limb}Elbow`], profile[`${limb}Hand`]);
-    return <ProjectedDumbbell hand={hand} axis={axis} dimmed={role === 'far'}>{grip}</ProjectedDumbbell>;
+    return <ProjectedDumbbell hand={handPos} axis={axis} dimmed={role === 'far'}>{grip}</ProjectedDumbbell>;
   }
 
   if (activeView === 'side') {
@@ -1779,6 +1993,49 @@ export function ExerciseExecutionScene({
     const pose = profile;
     const faceDir = pose.faceDir ?? 1;
     const upperArm = subSegment(pose.shoulder, pose.nearElbow, 0.15, 0.85);
+    const forearmSeg = subSegment(pose.nearElbow, pose.nearHand, 0.12, 0.72);
+    const betweenLegs = Boolean(spec.loadBetweenLegs);
+
+    const sideNearArmLoad = (
+      <>
+        {viewSpec.apparatus === 'peck-deck' && <PeckDeckArm hand={pose.nearHand} pivot={peckDeckPivot(viewSpec.apparatusConfig ?? {})} near />}
+        {viewSpec.load === 'rope' && <CableRope
+          anchor={{ x: viewSpec.apparatusConfig?.anchorX ?? 234, y: viewSpec.apparatusConfig?.anchorY ?? 28 }}
+          ring={ropeRing(spec, profile, front).side} hands={[pose.farHand, pose.nearHand]} />}
+        {renderSideLoad(viewSpec.load, pose, viewSpec)}
+        {viewSpec.load === 'dumbbell-shared' && <SharedDumbbell hand={midPoint(pose.farHand, pose.nearHand)} profile={profile} view="side" />}
+        {viewSpec.load === 'dumbbell-shared-front' && (
+          <ProjectedDumbbell hand={midPoint(pose.farHand, pose.nearHand)} axis={{ x: 0, y: 1, towardCamera: 0 }} />
+        )}
+        {drawHand('near', pose.nearElbow, pose.nearHand)}
+      </>
+    );
+
+    const sideForearm = (
+      <>
+        <Limb
+          a={pose.nearElbow}
+          b={pose.nearHand}
+          width={7.8}
+          fill="#434960"
+          stroke="#8B93B0"
+          highlight={activeSet.has('forearms')}
+          highlightOpacity={highlightOpacity}
+        />
+        {activeSet.has('forearms') && (
+          <line
+            x1={forearmSeg[0].x}
+            y1={forearmSeg[0].y}
+            x2={forearmSeg[1].x}
+            y2={forearmSeg[1].y}
+            stroke={ACTIVE_FILL}
+            strokeOpacity={highlightOpacity}
+            strokeWidth="4.6"
+            strokeLinecap="round"
+          />
+        )}
+      </>
+    );
 
     return (
       <div className="relative rounded-2xl bg-[#101014] border border-[#24242E] overflow-hidden">
@@ -1816,11 +2073,19 @@ export function ExerciseExecutionScene({
           {/* Membros distantes (profundidade) */}
           <Limb a={pose.hip} b={pose.farKnee} width={11} fill="#252836" stroke="#181A22" />
           <Limb a={pose.farKnee} b={pose.farFoot} width={8.5} fill="#252836" stroke="#181A22" />
-          {isCalf ? <CalfFoot ankle={pose.farFoot} toeX={viewSpec.start.farFoot.x + 14} /> :
+          {isDualCalf ? <CalfFoot ankle={pose.farFoot} toeX={viewSpec.start.farFoot.x + 14} /> :
             <ProfileFoot ankle={pose.farFoot} knee={pose.farKnee} facing={faceDir} apparatus={viewSpec.apparatus} far />}
           <Limb a={pose.shoulder} b={pose.farElbow} width={8.5} fill="#252836" stroke="#181A22" />
           <Limb a={pose.farElbow} b={pose.farHand} width={7} fill="#252836" stroke="#181A22" />
           {drawHand('far', pose.farElbow, pose.farHand)}
+
+          {/* Se a carga passa entre as pernas, antebraço/mão/carga vão atrás da perna próxima */}
+          {betweenLegs && (
+            <>
+              {sideForearm}
+              {sideNearArmLoad}
+            </>
+          )}
 
           {/* Perna próxima */}
           <Limb
@@ -1841,7 +2106,7 @@ export function ExerciseExecutionScene({
             highlight={activeSet.has('calves')}
             highlightOpacity={highlightOpacity}
           />
-          {isCalf ? <CalfFoot ankle={pose.nearFoot} toeX={viewSpec.start.nearFoot.x + 14} /> : <ProfileFoot ankle={pose.nearFoot} knee={pose.nearKnee} facing={faceDir} apparatus={viewSpec.apparatus} />}
+          {(isDualCalf || isSingleCalf) ? <CalfFoot ankle={pose.nearFoot} toeX={viewSpec.start.nearFoot.x + 14} /> : <ProfileFoot ankle={pose.nearFoot} knee={pose.nearKnee} facing={faceDir} apparatus={viewSpec.apparatus} />}
 
           {/* Tronco anatômico lateral */}
           <SideTorso
@@ -1850,6 +2115,7 @@ export function ExerciseExecutionScene({
             faceDir={faceDir}
             activeSet={activeSet}
             highlightOpacity={highlightOpacity}
+            archOffset={archOffset}
           />
 
           {/* Pescoço e Cabeça */}
@@ -1887,24 +2153,12 @@ export function ExerciseExecutionScene({
               strokeLinecap="round"
             />
           )}
-          <Limb
-            a={pose.nearElbow}
-            b={pose.nearHand}
-            width={7.8}
-            fill="#434960"
-            stroke="#8B93B0"
-            highlight={activeSet.has('forearms')}
-            highlightOpacity={highlightOpacity}
-          />
-
-          {/* Carga + Mão/Pegada */}
-          {viewSpec.apparatus === 'peck-deck' && <PeckDeckArm hand={pose.nearHand} pivot={peckDeckPivot(viewSpec.apparatusConfig ?? {})} near />}
-          {viewSpec.load === 'rope' && <CableRope
-            anchor={{ x: viewSpec.apparatusConfig?.anchorX ?? 234, y: viewSpec.apparatusConfig?.anchorY ?? 28 }}
-            ring={ropeRing(spec, profile, front).side} hands={[pose.farHand, pose.nearHand]} />}
-          {renderSideLoad(viewSpec.load, pose, viewSpec)}
-          {viewSpec.load === 'dumbbell-shared' && <SharedDumbbell hand={midPoint(pose.farHand, pose.nearHand)} profile={profile} view="side" />}
-          {drawHand('near', pose.nearElbow, pose.nearHand)}
+          {!betweenLegs && (
+            <>
+              {sideForearm}
+              {sideNearArmLoad}
+            </>
+          )}
 
           {(viewSpec.load === 'bar-wide' || viewSpec.apparatus === 'shoulder-press-machine' || spec.exerciseId === 'ex-remada-maquina-aberta') && (
             <circle cx={pose.nearHand.x + 1} cy={pose.nearHand.y} r="3" fill="#758398" stroke="#E1E8F0" strokeWidth="1.2" />
@@ -1944,8 +2198,13 @@ export function ExerciseExecutionScene({
   const viewSpec = spec.front;
   const overhead = activeView === 'top';
   const angleLabel = overhead ? 'superior' : 'frontal';
-  const pose = standingPlan ? pallofPlan(profile, front) : front;
+  const pose = standingPlan ? pallofPlan(profile, front, spec.overheadSymmetric ?? true) : front;
   const annotations = standingPlan ? spec.side : viewSpec;
+  const leftActive = spec.activeSide !== 'right';
+  const rightActive = spec.activeSide !== 'left';
+  const leftForearmSeg = subSegment(pose.leftElbow, pose.leftHand, 0.12, 0.72);
+  const rightForearmSeg = subSegment(pose.rightElbow, pose.rightHand, 0.12, 0.72);
+  const proneOverhead = overhead && viewSpec.endOn === 'prone';
   const shoulderMid = midPoint(pose.leftShoulder, pose.rightShoulder);
   const hipMid = midPoint(pose.leftHip, pose.rightHip);
   const isLegPressFront = viewSpec.apparatus === 'leg-press-45';
@@ -1969,7 +2228,7 @@ export function ExerciseExecutionScene({
         width={seated ? 10.5 : 9}
         fill="#3B4054"
         stroke="#78809A"
-        highlight={activeSet.has('calves')}
+        highlight={leftActive && activeSet.has('calves')}
         highlightOpacity={highlightOpacity}
       />
       <Limb
@@ -1978,7 +2237,7 @@ export function ExerciseExecutionScene({
         width={seated ? 10.5 : 9}
         fill="#3B4054"
         stroke="#78809A"
-        highlight={activeSet.has('calves')}
+        highlight={rightActive && activeSet.has('calves')}
         highlightOpacity={highlightOpacity}
       />
     </g>
@@ -1991,7 +2250,7 @@ export function ExerciseExecutionScene({
         width={seated ? 14 : 11.5}
         fill="#3B4054"
         stroke="#78809A"
-        highlight={activeSet.has('quads') || activeSet.has('hamstrings')}
+        highlight={leftActive && activeSet.has('quads')}
         highlightOpacity={highlightOpacity}
       />
       <Limb
@@ -2000,7 +2259,7 @@ export function ExerciseExecutionScene({
         width={seated ? 14 : 11.5}
         fill="#3B4054"
         stroke="#78809A"
-        highlight={activeSet.has('quads') || activeSet.has('hamstrings')}
+        highlight={rightActive && activeSet.has('quads')}
         highlightOpacity={highlightOpacity}
       />
       {activeSet.has('adductors') && (
@@ -2033,7 +2292,9 @@ export function ExerciseExecutionScene({
   const legMachine = ['seated-leg-curl', 'leg-extension'].includes(viewSpec.apparatus);
   const frontFeet = (['left', 'right'] as const).map((side) => {
     const ankle = pose[`${side}Foot`];
-    if (isCalf) return <CalfFoot key={side} ankle={ankle} toeX={ankle.x + (side === 'left' ? -3 : 3)} front />;
+    if (isDualCalf || (isSingleCalf && side === 'right')) {
+      return <CalfFoot key={side} ankle={ankle} toeX={ankle.x + (side === 'left' ? -3 : 3)} front />;
+    }
     const sole = legMachine && ankle.y - pose[`${side}Knee`].y < 22;
     return <FrontFoot key={side} ankle={ankle} sole={sole} />;
   });
@@ -2095,7 +2356,7 @@ export function ExerciseExecutionScene({
           {drawHand('right', pose.rightElbow, pose.rightHand)}
         </>}
         {/* Tronco frontal anatômico (pelve alinhada em y≈52 para preservar proporção das pernas) */}
-        {viewSpec.endOn ? (
+        {viewSpec.endOn && !proneOverhead ? (
           <ellipse cx={shoulderMid.x} cy={(shoulderMid.y + hipMid.y) / 2} rx="21"
             ry={9 + Math.abs(hipMid.y - shoulderMid.y) / 2} fill="#4C586E" stroke="#8D99AA" strokeWidth="1.2" />
         ) : <g transform={torsoTransform}>
@@ -2108,45 +2369,62 @@ export function ExerciseExecutionScene({
             stroke="#8996AA"
             strokeWidth="1.1"
           />
-          {(activeSet.has('traps') || activeSet.has('upper-back')) && (
-            <path
-              d="M-14 -0.5 Q-6 -4.5 0 -2 Q6 -4.5 14 -0.5 L11 4.5 Q0 2.5 -11 4.5Z"
-              fill={ACTIVE_FILL}
-              opacity={highlightOpacity}
-            />
-          )}
-          {[-1, 1].map((side) => (
-            <g key={side} transform={`scale(${side} 1)`}>
-              <path
-                d="M1.2 4 Q10.5 0.5 16.8 4.5 L15.5 13.5 Q9.5 18.5 1.8 14.5Z"
-                fill={activeSet.has('chest') ? ACTIVE_FILL : '#627085'}
-                opacity={activeSet.has('chest') ? highlightOpacity : 0.8}
-              />
-              <path
-                d="M16.5 13 Q16.5 23 11.2 33.5 L9 28 11 17Z"
-                fill={activeSet.has('lats') || activeSet.has('upper-back') ? ACTIVE_FILL : '#374257'}
-                opacity={activeSet.has('lats') || activeSet.has('upper-back') ? highlightOpacity : 0.8}
-              />
-              <path
-                d="M1.2 18.5 Q6 17.5 8.8 20.5 Q7.2 31.5 5.2 37.5 L1.2 39.5Z"
-                fill={activeSet.has('abs') ? ACTIVE_FILL : '#536074'}
-                opacity={activeSet.has('abs') ? highlightOpacity : 1}
-              />
-              {activeSet.has('obliques') && (
+          {proneOverhead ? (
+            <>
+              <path d="M0 1 L0 39" stroke="#353F54" strokeWidth="1.4" />
+              {[-1, 1].map((side) => (
                 <path
-                  d="M11.8 21.5 L9.2 37.5 6.2 39.5 Q6.8 30 11.8 21.5Z"
-                  fill={ACTIVE_ACCENT}
+                  key={side}
+                  transform={`scale(${side} 1)`}
+                  d="M3 5 Q11 4 15.5 11 L12.5 22 Q7 20 3 13Z"
+                  fill="#3A4459"
+                  opacity="0.75"
+                />
+              ))}
+            </>
+          ) : (
+            <>
+              {(activeSet.has('traps') || activeSet.has('upper-back')) && (
+                <path
+                  d="M-14 -0.5 Q-6 -4.5 0 -2 Q6 -4.5 14 -0.5 L11 4.5 Q0 2.5 -11 4.5Z"
+                  fill={ACTIVE_FILL}
                   opacity={highlightOpacity}
                 />
               )}
-            </g>
-          ))}
-          {activeSet.has('lower-back') && (
-            <path
-              d="M-8 31 Q0 29 8 31 L7 38.5 Q0 40.5 -7 38.5Z"
-              fill={ACTIVE_FILL}
-              opacity={highlightOpacity * 0.78}
-            />
+              {[-1, 1].map((side) => (
+                <g key={side} transform={`scale(${side} 1)`}>
+                  <path
+                    d="M1.2 4 Q10.5 0.5 16.8 4.5 L15.5 13.5 Q9.5 18.5 1.8 14.5Z"
+                    fill={activeSet.has('chest') ? ACTIVE_FILL : '#627085'}
+                    opacity={activeSet.has('chest') ? highlightOpacity : 0.8}
+                  />
+                  <path
+                    d="M16.5 13 Q16.5 23 11.2 33.5 L9 28 11 17Z"
+                    fill={activeSet.has('lats') || activeSet.has('upper-back') ? ACTIVE_FILL : '#374257'}
+                    opacity={activeSet.has('lats') || activeSet.has('upper-back') ? highlightOpacity : 0.8}
+                  />
+                  <path
+                    d="M1.2 18.5 Q6 17.5 8.8 20.5 Q7.2 31.5 5.2 37.5 L1.2 39.5Z"
+                    fill={activeSet.has('abs') ? ACTIVE_FILL : '#536074'}
+                    opacity={activeSet.has('abs') ? highlightOpacity : 1}
+                  />
+                  {activeSet.has('obliques') && (
+                    <path
+                      d="M11.8 21.5 L9.2 37.5 6.2 39.5 Q6.8 30 11.8 21.5Z"
+                      fill={ACTIVE_ACCENT}
+                      opacity={highlightOpacity}
+                    />
+                  )}
+                </g>
+              ))}
+              {activeSet.has('lower-back') && (
+                <path
+                  d="M-8 31 Q0 29 8 31 L7 38.5 Q0 40.5 -7 38.5Z"
+                  fill={ACTIVE_FILL}
+                  opacity={highlightOpacity * 0.78}
+                />
+              )}
+            </>
           )}
           <path
             d="M-13.2 40 Q0 44 13.2 40 L14.5 47.5 Q7 52.2 0 52.2 Q-7 52.2 -14.5 47.5Z"
@@ -2155,8 +2433,8 @@ export function ExerciseExecutionScene({
         </g>}
         {activeSet.has('glutes') && (
           <>
-            <circle cx={pose.leftHip.x - 2} cy={pose.leftHip.y} r="7" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />
-            <circle cx={pose.rightHip.x + 2} cy={pose.rightHip.y} r="7" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />
+            {leftActive && <circle cx={pose.leftHip.x - 2} cy={pose.leftHip.y} r="7" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
+            {rightActive && <circle cx={pose.rightHip.x + 2} cy={pose.rightHip.y} r="7" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
           </>
         )}
 
@@ -2182,7 +2460,7 @@ export function ExerciseExecutionScene({
           width={9}
           fill="#434960"
           stroke="#8B93B0"
-          highlight={activeSet.has('biceps') || activeSet.has('triceps')}
+          highlight={leftActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
           highlightOpacity={highlightOpacity}
         />
         <Limb
@@ -2191,13 +2469,13 @@ export function ExerciseExecutionScene({
           width={9}
           fill="#434960"
           stroke="#8B93B0"
-          highlight={activeSet.has('biceps') || activeSet.has('triceps')}
+          highlight={rightActive && (activeSet.has('biceps') || activeSet.has('triceps'))}
           highlightOpacity={highlightOpacity}
         />
         {activeSet.has('shoulders') && (
           <>
-            <circle cx={pose.leftShoulder.x} cy={pose.leftShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />
-            <circle cx={pose.rightShoulder.x} cy={pose.rightShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />
+            {leftActive && <circle cx={pose.leftShoulder.x} cy={pose.leftShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
+            {rightActive && <circle cx={pose.rightShoulder.x} cy={pose.rightShoulder.y} r="6.5" fill={ACTIVE_FILL} fillOpacity={highlightOpacity} />}
           </>
         )}
         <Limb
@@ -2206,18 +2484,42 @@ export function ExerciseExecutionScene({
           width={7.5}
           fill="#434960"
           stroke="#8B93B0"
-          highlight={activeSet.has('forearms')}
+          highlight={leftActive && activeSet.has('forearms')}
           highlightOpacity={highlightOpacity}
         />
+        {leftActive && activeSet.has('forearms') && (
+          <line
+            x1={leftForearmSeg[0].x}
+            y1={leftForearmSeg[0].y}
+            x2={leftForearmSeg[1].x}
+            y2={leftForearmSeg[1].y}
+            stroke={ACTIVE_FILL}
+            strokeOpacity={highlightOpacity}
+            strokeWidth="4.4"
+            strokeLinecap="round"
+          />
+        )}
         <Limb
           a={pose.rightElbow}
           b={pose.rightHand}
           width={7.5}
           fill="#434960"
           stroke="#8B93B0"
-          highlight={activeSet.has('forearms')}
+          highlight={rightActive && activeSet.has('forearms')}
           highlightOpacity={highlightOpacity}
         />
+        {rightActive && activeSet.has('forearms') && (
+          <line
+            x1={rightForearmSeg[0].x}
+            y1={rightForearmSeg[0].y}
+            x2={rightForearmSeg[1].x}
+            y2={rightForearmSeg[1].y}
+            stroke={ACTIVE_FILL}
+            strokeOpacity={highlightOpacity}
+            strokeWidth="4.4"
+            strokeLinecap="round"
+          />
+        )}
 
         {/* Primeiro plano do Leg Press 45°: pernas à frente do tronco + plataforma móvel sob os pés */}
         {isLegPressFront && (
@@ -2253,6 +2555,12 @@ export function ExerciseExecutionScene({
           <line key={i} x1={hand.x - 9} x2={hand.x + 9} y1={hand.y} y2={hand.y} stroke="#BDC9D9" strokeWidth="4" strokeLinecap="round" />
         ))}
         {renderFrontLoad(viewSpec.load, pose, viewSpec, spec.exerciseId)}
+        {viewSpec.load === 'dumbbell-shared-front' && (
+          <ProjectedDumbbell
+            hand={midPoint(pose.leftHand, pose.rightHand)}
+            axis={{ x: 0, y: 1, towardCamera: 0 }}
+          />
+        )}
 
         {viewSpec.load === 'dumbbell-shared' ? <Head head={pose.head} neck={pose.neck} /> : <>
           {drawHand('left', pose.leftElbow, pose.leftHand)}

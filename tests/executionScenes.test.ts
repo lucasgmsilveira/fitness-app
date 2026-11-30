@@ -150,4 +150,55 @@ describe('Geometria e profundidade das animações', () => {
       Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', previous);
     }
   });
+
+  it('valida articulação de punho, halter frontal, rotação externa unilateral, coluna e cabos nos novos exercícios', () => {
+    const order = (a: Element, b: Element) => Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+
+    // 1. Articulação de punho: antebraço imóvel no apoio enquanto o halter acompanha a flexão/extensão
+    for (const id of ['ex-flexao-punho-halter', 'ex-extensao-punho-halter']) {
+      const spec = animations[id];
+      const p0 = executionPose(spec, 0);
+      const p1 = executionPose(spec, 1);
+      expect(p0.side.nearElbow).toEqual(p1.side.nearElbow);
+      expect(p0.side.nearHand).toEqual(p1.side.nearHand);
+      const db0 = scene(id, 'side', 0).querySelector('[data-load="dumbbell"] path')?.getAttribute('d');
+      const db1 = scene(id, 'side', 1).querySelector('[data-load="dumbbell"] path')?.getAttribute('d');
+      const hand0 = scene(id, 'side', 0).querySelector('[data-part="near-hand"]')?.getAttribute('transform');
+      const hand1 = scene(id, 'side', 1).querySelector('[data-part="near-hand"]')?.getAttribute('transform');
+      expect(db0).toBeTruthy();
+      expect(hand0).not.toBe(hand1);
+      expect(db0).toBe(db1); // mesmo comprimento da haste, mas deslocada pelo grupo pai / handPos
+    }
+
+    // 2. Halter vertical em primeiro plano no Goblet e entre as pernas no Sumô
+    for (const id of ['ex-agach-goblet', 'ex-agach-sumo-halter']) {
+      const frontSvg = scene(id, 'front', 0.5);
+      expect(frontSvg.querySelectorAll('[data-load="dumbbell"]')).toHaveLength(1);
+    }
+    const sumoSide = scene('ex-agach-sumo-halter', 'side', 1);
+    expect(order(sumoSide.querySelector('[data-load="dumbbell"]')!, sumoSide.querySelector('[data-part="torso"]')!)).toBe(true);
+
+    // 3. Rotação externa na polia: vista superior unilateral com cotovelo direito fixo e ombros imóveis
+    const extRot = animations['ex-rotacao-externa-polia'];
+    expect(exerciseViews(extRot)).toEqual(['top', 'front']);
+    const rotTop0 = pallofPlan(executionPose(extRot, 0).side, executionPose(extRot, 0).front, false);
+    const rotTop1 = pallofPlan(executionPose(extRot, 1).side, executionPose(extRot, 1).front, false);
+    expect(rotTop0.rightShoulder).toEqual(rotTop1.rightShoulder);
+    expect(rotTop0.rightElbow).toEqual(rotTop1.rightElbow);
+    expect(rotTop1.rightHand.x).toBeGreaterThan(rotTop0.rightHand.x + 40);
+
+    // 4. Gato-Camelo: coluna altera curvatura entre 0 e 1 mantendo mãos e joelhos fixos
+    const cat0 = scene('ex-gato-camelo', 'side', 0).querySelector('[data-part="torso"] path')?.getAttribute('d');
+    const cat1 = scene('ex-gato-camelo', 'side', 1).querySelector('[data-part="torso"] path')?.getAttribute('d');
+    expect(cat0).toBeTruthy();
+    expect(cat0).not.toBe(cat1);
+
+    // 5. Pull-Through (corda entre as pernas), Abdução na polia, Suspensão na barra e Barra na polia
+    const pullSide = scene('ex-pull-through-polia', 'side', 0.5);
+    expect(order(pullSide.querySelector('[data-part="rope"]')!, pullSide.querySelector('[data-part="torso"]')!)).toBe(true);
+    expect(scene('ex-abducao-quadril-polia', 'front', 0.5).querySelectorAll('circle[stroke="#CBD5E1"]').length).toBeGreaterThanOrEqual(1);
+    expect(scene('ex-suspensao-barra', 'front', 0.5).querySelector('svg, line')).toBeTruthy();
+    expect(scene('ex-rosca-polia-baixa', 'front', 0.5).querySelectorAll('line').length).toBeGreaterThanOrEqual(3);
+    expect(scene('ex-pulldown-polia', 'front', 0.5).querySelectorAll('line').length).toBeGreaterThanOrEqual(3);
+  });
 });

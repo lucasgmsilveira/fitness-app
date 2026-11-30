@@ -59,12 +59,17 @@ export type ApparatusPreset =
   | 'hip-abductor'
   | 'hip-adductor'
   | 'seated-calf'
-  | 'standing-calf';
+  | 'standing-calf'
+  | 'pullup-bar'
+  | 'dip-machine'
+  | 'step-box'
+  | 'single-calf-step';
 
 export type LoadStyle =
   | 'none'
   | 'dumbbells'
   | 'dumbbell-shared'
+  | 'dumbbell-shared-front'
   | 'dumbbell-near'
   | 'bar-wide'
   | 'v-bar'
@@ -101,12 +106,22 @@ export interface ApparatusConfig {
   pivotY?: number;
   padX?: number;
   padY?: number;
-  cableHand?: 'left' | 'right' | 'both' | 'near' | 'far';
+  cableHand?: 'left' | 'right' | 'both' | 'near' | 'far' | 'center';
+  cableFoot?: 'left' | 'right' | 'near' | 'far';
+  inclineBack?: boolean;
+  boxWidth?: number;
+  boxHeight?: number;
 }
 
 export type AnimationView = 'side' | 'front' | 'top';
 
 export type GripType = 'pronated' | 'supinated' | 'neutral' | 'open' | 'mixed';
+
+export interface ScalarKeyframe {
+  start: number;
+  mid?: number;
+  end: number;
+}
 
 export interface SideViewSpec {
   apparatus: ApparatusPreset;
@@ -114,6 +129,8 @@ export interface SideViewSpec {
   load: LoadStyle;
   grip: GripType;
   gripNote: string;
+  wristAngleDeg?: ScalarKeyframe;
+  spineArch?: ScalarKeyframe;
   start: SidePose;
   mid?: SidePose;
   end: SidePose;
@@ -138,6 +155,12 @@ export interface ExerciseAnimationSpec {
   exerciseId: string;
   defaultView: AnimationView;
   topReplacesSide?: boolean;
+  overheadSymmetric?: boolean;
+  freeArms?: boolean;
+  freeLegs?: boolean;
+  neutralDumbbellAxis?: 'depth' | 'forearm';
+  activeSide?: 'left' | 'right';
+  loadBetweenLegs?: boolean;
   isometric?: boolean;
   activeHighlights: ActiveBodyRegion[];
   side: SideViewSpec;
@@ -176,6 +199,14 @@ function interpPoint(
 export function easeInOutSine(t: number): number {
   const clamped = Math.max(0, Math.min(1, t));
   return -(Math.cos(Math.PI * clamped) - 1) / 2;
+}
+
+export function interpolateScalar(keyframe: ScalarKeyframe, rawT: number): number {
+  const t = easeInOutSine(rawT);
+  if (keyframe.mid === undefined) {
+    return lerp(keyframe.start, keyframe.end, t);
+  }
+  return quadBezier(keyframe.start, keyframe.mid, keyframe.end, t);
 }
 
 export function interpolateSidePose(

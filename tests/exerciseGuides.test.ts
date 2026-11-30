@@ -126,13 +126,23 @@ function assertSegmentStability(
 
 describe('Guias visuais de músculos e execução de exercícios (100% offline)', () => {
   it('cobre o catálogo inicial com guias e duas câmeras válidas por exercício', () => {
-    expect(INITIAL_EXERCISES.length).toBeGreaterThanOrEqual(41);
+    expect(INITIAL_EXERCISES.length).toBeGreaterThanOrEqual(70);
     expect(EXERCISE_GUIDES['ex-remada-convergente-unilateral']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-triceps-testa-halter']).toBeDefined();
     expect(EXERCISE_GUIDES['ex-cadeira-adutora']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-flexao-punho-halter']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-rotacao-externa-polia']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-curl-up-mcgill']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-gato-camelo']).toBeDefined();
+    expect(EXERCISE_GUIDES['ex-agach-goblet']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-remada-convergente-unilateral']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-triceps-testa-halter']).toBeDefined();
     expect(EXERCISE_ANIMATIONS['ex-cadeira-adutora']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-flexao-punho-halter']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-rotacao-externa-polia']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-curl-up-mcgill']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-gato-camelo']).toBeDefined();
+    expect(EXERCISE_ANIMATIONS['ex-agach-goblet']).toBeDefined();
 
     const svgMappedMuscles = new Set([
       ...FRONT_MUSCLE_PATHS.map((g) => g.id),
@@ -353,6 +363,10 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
       'src/data/animations/coreChest.ts',
       'src/data/animations/backShoulders.ts',
       'src/data/animations/armsLegs.ts',
+      'src/data/animations/forearmsArmsExtra.ts',
+      'src/data/animations/chestBackExtra.ts',
+      'src/data/animations/shouldersCoreMobilityExtra.ts',
+      'src/data/animations/legsExtra.ts',
       'src/components/exercises/MuscleAnatomyDiagram.tsx',
       'src/components/exercises/ExerciseExecutionScene.tsx',
       'src/components/exercises/ExerciseVisualGuideModal.tsx',

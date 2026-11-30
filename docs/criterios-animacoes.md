@@ -48,6 +48,34 @@ Verificar início, transição, contração e retorno. Os pontos de apoio mantê
 | Cadeira abdutora | Tronco e assento estáveis, movimento principalmente em profundidade. | Joelhos e almofadas externas se afastam juntos. |
 | Panturrilha sentada | Antepé fixo, calcanhar sobe e apoio da coxa acompanha o joelho. | Movimento bilateral, antepés sobre a plataforma. |
 | Panturrilha em pé | Antepé fica no degrau, tornozelo, quadril e ombros sobem juntos. | Apoios dos ombros acompanham a elevação, pés permanecem no degrau. |
+| Flexão de punho com halteres | Antebraços fixos sobre as coxas, punhos e halteres flexionam para cima em pegada supinada. | Mãos sobem e descem apenas pelo movimento dos punhos, antebraços imóveis. |
+| Extensão de punho com halteres | Antebraços fixos nas coxas em pegada pronada, dorso das mãos eleva os halteres. | Punhos estendem simetricamente além dos joelhos mantendo antebraços apoiados. |
+| Rosca inversa com halteres | Cotovelos estáveis ao lado do tronco, antebraços sobem em pegada pronada destacando o antebraço. | Braços sobem em paralelo com anilhas laterais e punhos alinhados. |
+| Suspensão na barra (Dead Hang) | Braços totalmente estendidos segurando a barra, pés suspensos sem tocar o chão e leve encaixe escapular. | Pegada pronada firme na barra fixa superior, corpo suspenso e alinhado. |
+| Rosca direta na polia baixa | Cabo sai da roldana baixa até a barra reta à frente das coxas em arco controlado. | Barra reta centralizada ligada à polia baixa, cotovelos junto ao tronco. |
+| Rosca concentrada sentado | Braço ativo apoiado na face interna da coxa, halter sobe em arco até próximo ao ombro. | Apenas o braço ativo destacado segura o halter entre as coxas afastadas; mão livre apoiada. |
+| Tríceps francês na polia (corda) | Roldana traseira elevada passa o cabo acima da cabeça sem tocá-la; extensão à frente/cima até 100%. | Corda ligada acima/atrás da cabeça estende para cima até contração máxima em 100%. |
+| Mergulho na máquina | Costas apoiadas, alavancas laterais acompanham as mãos na extensão dos cotovelos para baixo. | Alavancas bilaterais em pegada neutra descem junto ao tronco mantendo ombros baixos. |
+| Supino inclinado na máquina | Costas apoiadas no encosto inclinado, alavancas empurram para frente e para cima. | Mãos convergem levemente à altura do peitoral superior ligadas às alavancas. |
+| Flexão de braços (apoio) | Corpo em prancha neutra desce em bloco único mantendo mãos fixas no colchonete. | De cima (prono), nuca visível e cotovelos dobram a ~45° com mãos fixas. |
+| Crossover de baixo para cima | Base alternada estável, cabos das polias baixas sobem em arco até o peito superior. | Braços abertos embaixo convergem para cima à frente do peito, cada mão na sua polia. |
+| Pulldown com braços estendidos | Braços quase estendidos puxam a barra reta em arco da altura da testa até as coxas. | Barra reta ligada à roldana alta desce paralelamente à frente do tronco. |
+| Puxada supinada na polia | Tronco quase vertical, barra desce até o peito superior com cotovelos junto às costelas. | Pegada supinada na largura dos ombros, cabo ligado ao centro da barra. |
+| Elevação em Y no banco inclinado | Peito apoiado no banco inclinado, halteres sobem à frente com projeção consistente. | Almofada frontal sustenta o peito, braços abrem em diagonal formando Y acima dos ombros. |
+| Rotação externa na polia | De cima, cotovelo ativo fixo junto às costelas e cabo passa livre à frente da cabeça em toda a rotação. | Cotovelo ativo fixo, mão gira de frente ao abdômen para fora contra a tração da polia. |
+| Crucifixo inverso no banco inclinado | Peito apoiado no banco, braços abrem lateralmente com encurtamento natural junto ao ombro. | Mãos abrem simetricamente até a linha dos ombros formando T. |
+| Desenvolvimento pegada neutra | Sentado com costas apoiadas, cotovelos à frente do tronco sobem halteres em pegada neutra. | Anilhas frontais circulares sobem em linha paralela sem bater os halteres no topo. |
+| Curl-Up de McGill | Uma perna flexionada e outra estendida, mãos sob a lombar e elevação curta de cabeça e ombros. | De cima, pelve e tronco alinhados sem torção entre perna estendida e flexionada. |
+| Caminhada unilateral (Suitcase Carry) | Passada suave mantendo tronco vertical e halter apenas na mão ativa correspondente. | Ombros nivelados contra inclinação lateral, destaque apenas no oblíquo e antebraço ativos. |
+| Mobilidade Gato-Camelo (suave) | Quatro apoios fixos no colchonete, dorso alterna arredondamento suave (gato) e retorno neutro/leve extensão. | Mãos sob os ombros e joelhos alinhados ao quadril acompanham a movimentação suave. |
+| Mobilidade de flexor de quadril | Base semiajoelhada fixa no colchonete, avanço pélvico curto em bloco sem arquear a lombar. | Joelho da frente alinhado sobre o tornozelo, pelve nivelada e tronco vertical. |
+| Agachamento Goblet com halter | Halter vertical segurado junto ao peito, quadril desce mantendo coluna neutra e joelhos alinhados. | Halter vertical em primeiro plano no centro do peito, joelhos acompanham a ponta dos pés. |
+| Agachamento sumô com halter | Halter vertical desce entre as pernas atrás da coxa próxima à câmera em perfil. | Base aberta com pés girados para fora, halter vertical desce entre os joelhos abertos. |
+| Subida no banco (Step-Up) | Pé ativo fixo sobre o degrau empurra o corpo para cima sem impulso da perna traseira. | Apenas a perna ativa no degrau destacada, pelve nivelada e halteres neutros ao lado. |
+| Ponte de glúteos no solo | Escápulas, braços e pés fixos no solo; quadril sobe até alinhar ombros, quadris e joelhos. | Joelhos alinhados aos pés, quadril eleva simetricamente entre os braços apoiados. |
+| Extensão de quadril na polia (Pull-Through) | Dobradiça de quadril neutra; corda e mãos passam entre as pernas atrás da coxa próxima. | Corda sai da polia baixa centralizada atrás, tronco estende à posição vertical neutra. |
+| Abdução de quadril na polia | Torre alinhada ao lado da perna de apoio, perna ativa afasta lateralmente com tornozeleira ligada ao cabo. | Mão apoiada na torre lateral, perna ativa afasta lateralmente mantendo tronco ereto. |
+| Panturrilha unilateral no degrau | Antepé ativo no degrau, perna livre dobrada atrás e mão oposta no apoio enquanto o corpo sobe. | Degrau sob o pé ativo do mesmo lado do halter, perna livre elevada e mão oposta no corrimão. |
 
 ## Conferência visual
 

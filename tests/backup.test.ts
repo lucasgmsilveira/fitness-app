@@ -209,6 +209,36 @@ describe('Seed A/B/C/D, exportação e restauração JSON no IndexedDB', () => {
     expect(cacetinho?.isRegionalRS).toBe(true);
   });
 
+  it('atualiza banco v5 para v6 adicionando os 28 novos exercícios e preservando edições/customizados', async () => {
+    await ensureInitialSeed(testDb);
+    await testDb.exercises.delete('ex-flexao-punho-halter');
+    await testDb.exercises.delete('ex-rotacao-externa-polia');
+    await testDb.exercises.delete('ex-gato-camelo');
+    await testDb.exercises.delete('ex-agach-goblet');
+    await testDb.exercises.update('ex-supino-halter', { notes: 'Nota personalizada do usuário' });
+    await testDb.exercises.put({
+      id: 'ex-custom-user',
+      name: 'Exercício Personalizado',
+      muscleGroup: 'Outro',
+      equipment: 'Livre',
+      defaultRestSec: 60,
+      isCustom: true,
+      createdAt: '2026-11-28T10:00:00.000Z',
+    });
+    await testDb.appMeta.put({ key: 'seedVersion', value: '5' });
+
+    await ensureInitialSeed(testDb);
+
+    expect(await testDb.exercises.count()).toBe(INITIAL_EXERCISES.length + 1);
+    expect(await testDb.exercises.get('ex-flexao-punho-halter')).toBeDefined();
+    expect(await testDb.exercises.get('ex-rotacao-externa-polia')).toBeDefined();
+    expect(await testDb.exercises.get('ex-gato-camelo')).toBeDefined();
+    expect(await testDb.exercises.get('ex-agach-goblet')).toBeDefined();
+    expect((await testDb.exercises.get('ex-supino-halter'))?.notes).toBe('Nota personalizada do usuário');
+    expect((await testDb.exercises.get('ex-custom-user'))?.name).toBe('Exercício Personalizado');
+    expect((await testDb.appMeta.get('seedVersion'))?.value).toBe(CURRENT_SEED_VERSION);
+  });
+
   it('exporta, valida e restaura dados substituindo registros anteriores atomicamente', async () => {
     await ensureInitialSeed(testDb);
 

@@ -78,11 +78,11 @@ export function executionPose(spec: ExerciseAnimationSpec, progress: number) {
   }
 
   const coreReach = spec.exerciseId === 'ex-bird-dog' || spec.exerciseId === 'ex-dead-bug';
-  const freeArms = ['ex-elevacao-frontal', 'ex-elevacao-lateral', 'ex-elevacao-lateral-cabo',
+  const freeArms = spec.freeArms ?? (['ex-elevacao-frontal', 'ex-elevacao-lateral', 'ex-elevacao-lateral-cabo',
     'ex-crucifixo-halter', 'ex-rosca-halter', 'ex-rosca-martelo', 'ex-rosca-scott',
     'ex-triceps-testa-halter', 'ex-triceps-frances-halter', 'ex-triceps-polia',
-    'ex-crossover-polia'].includes(spec.exerciseId) || profile.apparatus === 'peck-deck';
-  const freeLegs = ['leg-extension', 'seated-leg-curl', 'lying-leg-curl', 'hip-adductor', 'hip-abductor'].includes(profile.apparatus);
+    'ex-crossover-polia'].includes(spec.exerciseId) || profile.apparatus === 'peck-deck');
+  const freeLegs = spec.freeLegs ?? ['leg-extension', 'seated-leg-curl', 'lying-leg-curl', 'hip-adductor', 'hip-abductor'].includes(profile.apparatus);
   for (const [s, f] of [['near', 'right'], ['far', 'left']] as const) {
     const hand = `${s}Hand` as const, foot = `${s}Foot` as const;
     const moves = (k: ProfileJoint) => profile.start[k].x !== profile.end[k].x || profile.start[k].y !== profile.end[k].y;
@@ -108,7 +108,7 @@ export function executionPose(spec: ExerciseAnimationSpec, progress: number) {
 // Looking down on the standing athlete. Forward is up on the page.
 // The profile contains a small drawing offset between bilateral limbs. Use
 // their common depth for this symmetric press and one shared cable handle.
-export function pallofPlan(side: SidePose, front: FrontPose): FrontPose {
+export function pallofPlan(side: SidePose, front: FrontPose, symmetric = true): FrontPose {
   const plan = { ...front };
   const y = (depth: number) => 119 - (depth - side.hip.x);
   for (const [f, s] of [['Shoulder', 'shoulder'], ['Hip', 'hip']] as const) {
@@ -117,9 +117,14 @@ export function pallofPlan(side: SidePose, front: FrontPose): FrontPose {
     }
   }
   for (const joint of ['Elbow', 'Hand', 'Knee', 'Foot'] as const) {
-    const depth = (side[`near${joint}`].x + side[`far${joint}`].x) / 2;
-    for (const limb of ['left', 'right'] as const) {
-      plan[`${limb}${joint}`] = { x: front[`${limb}${joint}`].x, y: y(depth) };
+    if (symmetric) {
+      const depth = (side[`near${joint}`].x + side[`far${joint}`].x) / 2;
+      for (const limb of ['left', 'right'] as const) {
+        plan[`${limb}${joint}`] = { x: front[`${limb}${joint}`].x, y: y(depth) };
+      }
+    } else {
+      plan[`left${joint}`] = { x: front[`left${joint}`].x, y: y(side[`far${joint}`].x) };
+      plan[`right${joint}`] = { x: front[`right${joint}`].x, y: y(side[`near${joint}`].x) };
     }
   }
   plan.head = { x: front.head.x, y: y(side.head.x) };
@@ -153,7 +158,10 @@ export function dumbbellAxis(spec: ExerciseAnimationSpec, view: AnimationView, e
   let width = 0, depth = 0, down = 0;
   if (spec.side.grip !== 'neutral') {
     width = 1;
-  } else if (['ex-elevacao-lateral', 'ex-crucifixo-halter', 'ex-agach-bulgaro'].includes(spec.exerciseId)) {
+  } else if (
+    spec.neutralDumbbellAxis === 'depth' ||
+    ['ex-elevacao-lateral', 'ex-crucifixo-halter', 'ex-agach-bulgaro'].includes(spec.exerciseId)
+  ) {
     depth = 1;
   } else {
     const dx = hand.x - elbow.x, dy = hand.y - elbow.y;

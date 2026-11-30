@@ -3,8 +3,9 @@ import type { Exercise, FoodItem, NutritionGoal, Routine } from './types';
 import { INITIAL_FOODS, SEED_TIMESTAMP_V1 } from '../data/foodCatalog';
 
 export { INITIAL_FOODS, SEED_TIMESTAMP_V1 };
-export const CURRENT_SEED_VERSION = '5';
+export const CURRENT_SEED_VERSION = '6';
 export const SEED_TIMESTAMP_V4 = '2026-11-23T20:15:00.000Z';
+export const SEED_TIMESTAMP_V6 = '2026-11-29T22:00:00.000Z';
 
 export const INITIAL_EXERCISES: Exercise[] = [
   // Core e estabilidade
@@ -13,53 +14,83 @@ export const INITIAL_EXERCISES: Exercise[] = [
   { id: 'ex-bird-dog', name: 'Bird-Dog', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Extensão controlada sem rodar o quadril nem elevar a perna acima da linha do tronco.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-pallof-press', name: 'Pallof Press na Polia', muscleGroup: 'Core', equipment: 'Polia', defaultRestSec: 60, notes: 'Estabilidade anti-rotação com tronco firme, glúteos ativos e ombros nivelados.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-prancha-lateral', name: 'Prancha Lateral', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Estabilidade anti-flexão lateral; flexionar joelhos se precisar reduzir a alavanca.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-curl-up-mcgill', name: 'Curl-Up de McGill', muscleGroup: 'Core', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Mãos sob a lombar para preservar a curvatura neutra; elevar apenas cabeça e escápulas sem flexionar a coluna.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-caminhada-unilateral', name: 'Caminhada Unilateral (Suitcase Carry)', muscleGroup: 'Core', equipment: 'Halteres', defaultRestSec: 60, notes: 'Carga em apenas uma mão; manter ombros nivelados e tronco vertical sem inclinação lateral.', createdAt: SEED_TIMESTAMP_V6 },
 
   // Peito
   { id: 'ex-supino-halter', name: 'Supino Reto com Halteres', muscleGroup: 'Peito', equipment: 'Halteres', defaultRestSec: 90, notes: 'Pés firmes no chão, lombar neutra (sem arco exagerado) e cotovelos a ~45° para poupar ombros.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-crucifixo-halter', name: 'Crucifixo Reto com Halteres', muscleGroup: 'Peito', equipment: 'Halteres', defaultRestSec: 75, notes: 'Amplitude controlada com lombar apoiada no banco e leve flexão fixa de cotovelos.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-supino-inclinado-halter', name: 'Supino Inclinado com Halteres', muscleGroup: 'Peito', equipment: 'Halteres', defaultRestSec: 90, notes: 'Banco a 30° mantendo tronco estável e evitando hiperextensão lombar.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-supino-maquina', name: 'Supino na Máquina', muscleGroup: 'Peito', equipment: 'Máquina', defaultRestSec: 90, notes: 'Costas totalmente apoiadas, escápulas firmes no encosto e sem travar cotovelos no final.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-supino-inclinado-maquina', name: 'Supino Inclinado na Máquina', muscleGroup: 'Peito', equipment: 'Máquina', defaultRestSec: 90, notes: 'Alternativa guiada para peitoral superior; costas apoiadas no encosto e escápulas retraídas.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-crucifixo-maquina', name: 'Voador (Peck Deck)', muscleGroup: 'Peito', equipment: 'Máquina', defaultRestSec: 75, notes: 'Costas firmes no encosto; abrir apenas até linha confortável dos ombros sem forçar a cápsula anterior.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-crossover-polia', name: 'Crossover (de cima para baixo)', muscleGroup: 'Peito', equipment: 'Polia', defaultRestSec: 75, notes: 'Base alternada e abdômen firme para estabilizar o tronco.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-crossover-polia-baixa', name: 'Crossover de Baixo para Cima', muscleGroup: 'Peito', equipment: 'Polia', defaultRestSec: 75, notes: 'Base alternada estável e abdômen firme; elevar os braços em arco até a altura do peito superior.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-flexao-bracos', name: 'Flexão de Braços (Apoio)', muscleGroup: 'Peito', equipment: 'Peso corporal', defaultRestSec: 75, notes: 'Corpo em prancha neutra com glúteos e abdômen ativos; cotovelos a ~45° do tronco.', createdAt: SEED_TIMESTAMP_V6 },
 
   // Costas
   { id: 'ex-puxada-alta', name: 'Puxada Frontal Aberta', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 90, notes: 'Iniciar deprimindo os ombros; evitar inclinar excessivamente o tronco para trás.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-puxada-triangulo', name: 'Puxada Triângulo', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 90, notes: 'Pegada neutra confortável para ombros e cotovelos; coluna neutra e retorno controlado.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-puxada-supinada', name: 'Puxada Supinada na Polia', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 90, notes: 'Pegada supinada na largura dos ombros mantém cotovelos junto ao tronco sem inclinar demais atrás.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-pulldown-polia', name: 'Pulldown com Braços Estendidos', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 75, notes: 'Isola o latíssimo mantendo cotovelos levemente destravados, coluna neutra e abdômen firme.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-remada-apoiada', name: 'Remada Apoiada no Banco', muscleGroup: 'Costas', equipment: 'Halteres', defaultRestSec: 90, notes: 'Apoie o peito no banco inclinado e puxe os halteres junto às costelas.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-remada-maquina-aberta', name: 'Remada Máquina Aberta', muscleGroup: 'Costas', equipment: 'Máquina', defaultRestSec: 90, notes: 'Pegada pronada aberta. Puxe com os cotovelos afastados e aproxime as escápulas.', createdAt: '2026-11-24T12:00:00.000Z' },
   { id: 'ex-remada-convergente-unilateral', name: 'Remada Convergente Unilateral', muscleGroup: 'Costas', equipment: 'Máquina', defaultRestSec: 75, notes: 'Apoio de peito protege a lombar; puxar um lado por vez sem rodar o tronco nem compensar com o ombro.', createdAt: SEED_TIMESTAMP_V4 },
   { id: 'ex-remada-baixa', name: 'Remada Baixa Triângulo', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 90, notes: 'Manter tronco estável e coluna neutra sem balanço.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-remada-unilateral', name: 'Serrote Apoiado no Banco', muscleGroup: 'Costas', equipment: 'Halteres', defaultRestSec: 75, notes: 'Apoiar mão/peito no banco inclinado sem girar a lombar.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-face-pull', name: 'Face Pull na Polia', muscleGroup: 'Costas', equipment: 'Polia', defaultRestSec: 60, notes: 'Costelas encaixadas sem inclinar atrás; foco em rotação externa e saúde dos ombros.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-elevacao-y-inclinado', name: 'Elevação em Y no Banco Inclinado', muscleGroup: 'Costas', equipment: 'Halteres', defaultRestSec: 60, notes: 'Peito apoiado no banco inclinado; elevar braços em Y com polegares para cima sem usar impulso.', createdAt: SEED_TIMESTAMP_V6 },
 
   // Ombros e Trapézio
   { id: 'ex-desenv-halter', name: 'Desenvolvimento com Halteres', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 90, notes: 'Sentado com encosto firme (~75–80°) e costelas encaixadas.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-desenv-neutro-halter', name: 'Desenvolvimento Pegada Neutra', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 90, notes: 'Palmas voltadas uma para a outra no plano escapular reduzem estresse articular nos ombros; manter costas apoiadas.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-desenv-maquina', name: 'Desenvolvimento na Máquina', muscleGroup: 'Ombros', equipment: 'Máquina', defaultRestSec: 90, notes: 'Costas totalmente apoiadas, costelas encaixadas e cotovelos levemente à frente do tronco para poupar ombros.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-elevacao-frontal', name: 'Elevação Frontal Sentado', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 60, notes: 'Sentado com encosto para evitar balanço do tronco.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-elevacao-lateral', name: 'Elevação Lateral', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 60, notes: 'Preferir sentado ou em pé com joelhos destravados; elevar no plano escapular (~30° à frente) até a linha dos ombros.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-elevacao-lateral-cabo', name: 'Elevação Unilateral no Cabo', muscleGroup: 'Ombros', equipment: 'Polia', defaultRestSec: 60, notes: 'Tronco firme sem inclinação lateral excessiva.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-voador-invertido', name: 'Voador Invertido', muscleGroup: 'Ombros', equipment: 'Máquina', defaultRestSec: 60, notes: 'Peito apoiado no encosto com ombros baixos; focar no deltoide posterior sem usar impulso.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-crucifixo-inverso-halter', name: 'Crucifixo Inverso no Banco Inclinado', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 60, notes: 'Peito apoiado no banco inclinado elimina carga lombar; abrir braços lateralmente sem encolher ombros.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-rotacao-externa-polia', name: 'Rotação Externa na Polia', muscleGroup: 'Ombros', equipment: 'Polia', defaultRestSec: 45, notes: 'Cotovelo fixo junto às costelas a 90°; girar apenas o antebraço para fora fortalecendo o manguito rotador.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-encolhimento-apoiado', name: 'Encolhimento no Banco Inclinado', muscleGroup: 'Ombros', equipment: 'Halteres', defaultRestSec: 60, notes: 'Peito apoiado reduz compressão axial na coluna.', createdAt: SEED_TIMESTAMP_V1 },
 
-  // Braços
+  // Braços (Bíceps, Tríceps e Antebraços)
   { id: 'ex-rosca-halter', name: 'Rosca Direta Sentado (Banco Inclinado)', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Costas apoiadas eliminam impulso lombar; cotovelos fixos e punhos neutros.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-rosca-scott', name: 'Rosca Scott', muscleGroup: 'Braços', equipment: 'Máquina / Banco', defaultRestSec: 60, notes: 'Ajustar altura do banco para manter tronco ereto e controlar o fundo sem tranco no cotovelo.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-rosca-martelo', name: 'Rosca Martelo', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Pegada neutra reduz estresse em punhos e cotovelos; preferir sentado com encosto para estabilidade lombar.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-rosca-polia-baixa', name: 'Rosca Direta na Polia Baixa', muscleGroup: 'Braços', equipment: 'Polia', defaultRestSec: 60, notes: 'Tensão contínua em todo o arco; joelhos destravados, abdômen firme e cotovelos ao lado do corpo.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-rosca-concentrada', name: 'Rosca Concentrada Sentado', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Cotovelo apoiado na face interna da coxa evita balanço de tronco e isola a flexão de cotovelo.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-rosca-inversa-halter', name: 'Rosca Inversa com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Pegada pronada direciona o estímulo para o braquiorradial e extensores do antebraço; punhos alinhados.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-flexao-punho-halter', name: 'Flexão de Punho com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 45, notes: 'Antebraços apoiados nas coxas ou banco com palmas para cima; mover apenas os punhos em amplitude confortável.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-extensao-punho-halter', name: 'Extensão de Punho com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 45, notes: 'Antebraços apoiados com palmas para baixo; subir o dorso das mãos com carga leve e sem trancos.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-suspensao-barra', name: 'Suspensão na Barra (Dead Hang)', muscleGroup: 'Braços', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Sustentar a pegada firme com ombros encaixados (sem soltar totalmente as escápulas) fortalecendo antebraços e mãos.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-triceps-polia', name: 'Tríceps Corda na Polia', muscleGroup: 'Braços', equipment: 'Polia', defaultRestSec: 60, notes: 'Pegada neutra suave para cotovelos; cotovelos fixos ao lado do tronco e abdômen firme.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-triceps-testa-halter', name: 'Tríceps Testa com Halteres', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Deitado no banco reto com pés firmes (estabilidade total da coluna); cotovelos apontados para cima sem abrir demais.', createdAt: SEED_TIMESTAMP_V4 },
   { id: 'ex-triceps-frances-halter', name: 'Tríceps Francês Sentado', muscleGroup: 'Braços', equipment: 'Halteres', defaultRestSec: 60, notes: 'Sentado com encosto para estabilizar a coluna; descer apenas até amplitude confortável para ombros e cotovelos.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-triceps-frances-polia', name: 'Tríceps Francês na Polia (Corda)', muscleGroup: 'Braços', equipment: 'Polia', defaultRestSec: 60, notes: 'Base alternada e abdômen travado para não arquear a lombar; estender os cotovelos à frente mantendo braços estáveis.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-mergulho-maquina', name: 'Mergulho na Máquina (Tríceps Sentado)', muscleGroup: 'Braços', equipment: 'Máquina', defaultRestSec: 75, notes: 'Costas apoiadas eliminam carga axial; empurrar para baixo sem projetar os ombros à frente.', createdAt: SEED_TIMESTAMP_V6 },
 
   // Pernas
   { id: 'ex-leg-press', name: 'Leg Press 45°', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 120, notes: 'Regra de coluna: parar a descida antes de o quadril/lombar descolar do banco (sem butt wink) e não travar joelhos no topo.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-agach-bulgaro', name: 'Agachamento Búlgaro', muscleGroup: 'Pernas', equipment: 'Halteres', defaultRestSec: 90, notes: 'Coluna neutra e joelho da frente alinhado ao pé; baixa carga axial na lombar.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-agach-goblet', name: 'Agachamento Goblet com Halter', muscleGroup: 'Pernas', equipment: 'Halteres', defaultRestSec: 90, notes: 'Halter segurado junto ao peito favorece tronco ereto e coluna neutra; parar antes de perder curvatura lombar.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-agach-sumo-halter', name: 'Agachamento Sumô com Halter', muscleGroup: 'Pernas', equipment: 'Halteres', defaultRestSec: 90, notes: 'Base aberta com pontas dos pés giradas ~30° e joelhos acompanhando os pés; tronco alto e neutro.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-step-up-halter', name: 'Subida no Banco (Step-Up)', muscleGroup: 'Pernas', equipment: 'Halteres', defaultRestSec: 75, notes: 'Empurrar com a perna da frente sem impulsionar com a de trás; pelve nivelada e coluna neutra.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-cadeira-extensora', name: 'Cadeira Extensora', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 75, notes: 'Costas e quadril firmes no encosto; eixo da máquina alinhado ao joelho sem trancos no topo.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-cadeira-flexora', name: 'Cadeira Flexora Sentado', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 75, notes: 'Maior estabilidade pélvica e lombar; manter lombar colada no encosto durante toda a série.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-mesa-flexora', name: 'Mesa Flexora', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 75, notes: 'Manter quadril pressionado contra o banco sem arquear a lombar na flexão.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-elevacao-pelvica', name: 'Elevação Pélvica', muscleGroup: 'Pernas', equipment: 'Máquina / Barra', defaultRestSec: 90, notes: 'Foco em glúteos e posterior com baixo cisalhamento lombar; subir em bloco sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-ponte-gluteos', name: 'Ponte de Glúteos no Solo', muscleGroup: 'Pernas', equipment: 'Peso corporal', defaultRestSec: 60, notes: 'Costas apoiadas no colchonete; elevar o quadril contraindo glúteos e abdômen sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-pull-through-polia', name: 'Extensão de Quadril na Polia (Pull-Through)', muscleGroup: 'Pernas', equipment: 'Polia', defaultRestSec: 90, notes: 'Dobradiça de quadril com tração horizontal e baixo estresse axial; coluna neutra sem flexionar a lombar no fundo.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-cadeira-adutora', name: 'Cadeira Adutora', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 60, notes: 'Costas apoiadas sem curvar a lombar; controlar a abertura sem trancos nos adutores e virilha.', createdAt: SEED_TIMESTAMP_V4 },
   { id: 'ex-cadeira-abdutora', name: 'Cadeira Abdutora', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 60, notes: 'Glúteo médio estabiliza a pelve e protege lombar e joelhos; manter costas apoiadas sem curvar à frente.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-abducao-quadril-polia', name: 'Abdução de Quadril na Polia', muscleGroup: 'Pernas', equipment: 'Polia', defaultRestSec: 60, notes: 'Mão apoiada na torre para estabilidade; afastar a perna lateralmente sem inclinar o tronco.', createdAt: SEED_TIMESTAMP_V6 },
   { id: 'ex-panturrilha-sentado', name: 'Panturrilha no Leg Press 180° / Sentado', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 60, notes: 'Evita carga axial na coluna; joelhos destravados, pausa de 1s no alongamento sem quicar.', createdAt: SEED_TIMESTAMP_V1 },
   { id: 'ex-panturrilha-pe', name: 'Panturrilha em Pé', muscleGroup: 'Pernas', equipment: 'Máquina', defaultRestSec: 60, notes: 'Abdômen firme e coluna neutra; preferir variação sentada ou no Leg Press se houver sensibilidade lombar.', createdAt: SEED_TIMESTAMP_V1 },
+  { id: 'ex-panturrilha-unilateral', name: 'Panturrilha Unilateral no Degrau', muscleGroup: 'Pernas', equipment: 'Halteres', defaultRestSec: 60, notes: 'Mão livre apoiada para equilíbrio; evita carga axial sobre os ombros e corrige assimetrias.', createdAt: SEED_TIMESTAMP_V6 },
+
+  // Cardio e Mobilidade
+  { id: 'ex-gato-camelo', name: 'Mobilidade Gato-Camelo (Suave)', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Ciclo lento e confortável sem forçar extremos de amplitude; lubrificação articular para aquecimento.', createdAt: SEED_TIMESTAMP_V6 },
+  { id: 'ex-alongamento-flexor-quadril', name: 'Mobilidade de Flexor de Quadril', muscleGroup: 'Cardio/Mobilidade', equipment: 'Peso corporal', defaultRestSec: 45, notes: 'Base semiajoelhada com retroversão pélvica suave (glúteo contraído) para alongar o quadril sem hiperextender a lombar.', createdAt: SEED_TIMESTAMP_V6 },
 ];
 
 export const INITIAL_ROUTINES: Routine[] = [
@@ -373,9 +404,10 @@ export async function ensureInitialSeed(db: GymLogDB): Promise<void> {
           await db.nutritionGoals.put(INITIAL_GOAL);
         }
       } else {
-        // Atualização automática de catálogos e rotinas padrão intocadas (v1/v2/v3 -> v4) sem apagar edições
-        await upsertMissingCatalogExercises(db, versionAgain?.value !== '4');
-        if (versionAgain?.value !== '4') {
+        // Atualização automática de catálogos e rotinas padrão intocadas (v1..v5 -> v6) sem apagar edições
+        const isPreV4 = versionAgain?.value !== '4' && versionAgain?.value !== '5';
+        await upsertMissingCatalogExercises(db, isPreV4);
+        if (isPreV4) {
           await upsertCatalogFoods(db);
         }
         const currentRoutines = await db.routines.toArray();
