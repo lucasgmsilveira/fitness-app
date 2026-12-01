@@ -148,3 +148,4 @@ Regras importantes ao evoluir o backup:
    - `workbox.navigateFallback` usa `'index.html'` (relativo ao `base`).
 4. **Regenerar ícones PWA**: caso altere o visual dos ícones, edite `scripts/generate-icons.mjs` e execute `npm run generate-icons`.
 5. **Validação após mudanças**: sempre rode `npm test` e `npm run build` antes de fazer push.
+6. **Coerência entre parâmetros de exercício, guias e animações**: alterações em `defaultTempo`, `defaultDurationSec`, `tendonProtocol` ou `notes` em `src/db/seed.ts` devem ser verificadas em conjunto com `src/data/exerciseGuides.ts` (`executionSteps`, `breathing`, `postureCues`) e `src/data/animations/*.ts` (`gripNote`). Respeite a notação `C-P-E` (subida–pausa–descida), onde `P = 0` proíbe instruções de pausa isométrica (como *"segure 1 segundo"*), e valide com `tests/exerciseGuides.test.ts`.
