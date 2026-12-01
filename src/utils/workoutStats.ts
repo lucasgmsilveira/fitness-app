@@ -10,10 +10,12 @@ import {
 } from '../db/types';
 import { formatDuration, getLocalDateString, parseLocalDate, shiftDateString } from './date';
 
-export const TENDON_PROTOCOL_BADGE_TONES: Record<TendonProtocol, 'blue' | 'orange' | 'yellow'> = {
-  isometric: 'blue',
-  eccentric: 'orange',
-  hsr: 'yellow',
+// Protocolo de tendão é informação de apoio, não alerta: tom neutro para não
+// competir com os destaques que importam (estado da série, ação principal).
+export const TENDON_PROTOCOL_BADGE_TONES: Record<TendonProtocol, 'neutral'> = {
+  isometric: 'neutral',
+  eccentric: 'neutral',
+  hsr: 'neutral',
 };
 
 export type TendonProtocolFilter = 'all' | 'tendons' | TendonProtocol;

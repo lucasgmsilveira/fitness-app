@@ -49,6 +49,7 @@ import {
 import { AppShell } from '../../components/layout/AppShell';
 import { Card } from '../../components/ui/Card';
 import { Badge } from '../../components/ui/Badge';
+import { SectionHeader } from '../../components/ui/SectionHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { ProgramFormModal } from './ProgramFormModal';
@@ -124,6 +125,15 @@ export function WorkoutsPage({
   const [guideExercise, setGuideExercise] = useState<Exercise | null>(null);
   const [pendingStartRoutine, setPendingStartRoutine] = useState<Routine | null>(null);
   const [tendonModalOpen, setTendonModalOpen] = useState(false);
+  const [collapsedSections, setCollapsedSections] = useState<Set<string>>(() => new Set());
+  function toggleSection(key: string) {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
 
   const queriedPrograms = useLiveQuery(
     () => (programsProp === undefined ? db.programs.toArray() : Promise.resolve(programsProp)),
@@ -771,26 +781,21 @@ export function WorkoutsPage({
                     {groupedSections.map(({ section, items }) => (
                       <div key={section} className="space-y-1">
                         {(hasNonMain || groupedSections.length > 1) && (
-                          <div className="flex items-center gap-2 pt-1">
-                            {section === 'warmup' && (
-                              <Badge tone="blue" className="text-[0.6875rem] px-2 py-0">
-                                {WORKOUT_SECTION_LABELS.warmup} · opcional
-                              </Badge>
-                            )}
-                            {section === 'main' && (
-                              <span className="text-[0.6875rem] font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                                {WORKOUT_SECTION_LABELS.main}
-                              </span>
-                            )}
-                            {section === 'cooldown' && (
-                              <Badge tone="lime" className="text-[0.6875rem] px-2 py-0">
-                                {WORKOUT_SECTION_LABELS.cooldown} · opcional
-                              </Badge>
-                            )}
-                          </div>
+                          <SectionHeader
+                            size="sm"
+                            title={WORKOUT_SECTION_LABELS[section]}
+                            count={items.length}
+                            hint={section === 'main' ? undefined : 'opcional'}
+                            collapsed={collapsedSections.has(`${routine.id}:${section}`)}
+                            onToggle={
+                              groupedSections.length > 1
+                                ? () => toggleSection(`${routine.id}:${section}`)
+                                : undefined
+                            }
+                          />
                         )}
 
-                        {items.map((item, idx) => {
+                        {!collapsedSections.has(`${routine.id}:${section}`) && items.map((item, idx) => {
                           const ex = exerciseMap.get(item.exerciseId);
                           const mode = getTrackingMode({
                             trackingMode: item.trackingMode ?? ex?.trackingMode,

@@ -39,6 +39,7 @@ import {
   TENDON_PROTOCOL_BADGE_TONES,
 } from '../../utils/workoutStats';
 import { Badge } from '../../components/ui/Badge';
+import { SectionHeader } from '../../components/ui/SectionHeader';
 import { RestTimerBar } from './RestTimerBar';
 import { SetCountdownBar } from './SetCountdownBar';
 import { ExercisePickerModal } from './ExercisePickerModal';
@@ -541,6 +542,18 @@ export function ActiveWorkoutView({
     sectionGroups.length > 1 ||
     sectionGroups.some((grp) => grp.section !== 'main');
 
+  const [collapsedSections, setCollapsedSections] = useState<Set<WorkoutSection>>(
+    () => new Set()
+  );
+  function toggleSection(section: WorkoutSection) {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  }
+
   return (
     <div className="min-h-dvh bg-[#0B0B0D] text-[#F4F4F6] flex flex-col">
       {/* Barra superior estilo imagem 1 */}
@@ -632,32 +645,16 @@ export function ActiveWorkoutView({
         {sectionGroups.map(({ section, items }) => (
           <div key={section} className="space-y-3">
             {showSectionHeaders && (
-              <div className="flex items-center gap-2 pt-1">
-                {section === 'warmup' && (
-                  <>
-                    <Badge tone="blue">{WORKOUT_SECTION_LABELS.warmup}</Badge>
-                    <span className="text-xs text-[#9CA3AF]">
-                      Não entra em volume/PRs
-                    </span>
-                  </>
-                )}
-                {section === 'main' && (
-                  <span className="text-xs font-semibold uppercase tracking-wider text-[#9CA3AF]">
-                    {WORKOUT_SECTION_LABELS.main}
-                  </span>
-                )}
-                {section === 'cooldown' && (
-                  <>
-                    <Badge tone="lime">{WORKOUT_SECTION_LABELS.cooldown}</Badge>
-                    <span className="text-xs text-[#9CA3AF]">
-                      Opcional · conforto e mobilidade
-                    </span>
-                  </>
-                )}
-              </div>
+              <SectionHeader
+                title={WORKOUT_SECTION_LABELS[section]}
+                count={items.length}
+                hint={section === 'main' ? undefined : 'opcional'}
+                collapsed={collapsedSections.has(section)}
+                onToggle={sectionGroups.length > 1 ? () => toggleSection(section) : undefined}
+              />
             )}
 
-            {items.map((exLog) => {
+            {!collapsedSections.has(section) && items.map((exLog) => {
               const isExpanded = expandedId === exLog.id;
               const totalSets = exLog.sets.length;
               const doneCount = exLog.sets.filter((s) => s.completed).length;

@@ -27,6 +27,7 @@ import {
 } from '../../utils/workoutStats';
 import { Modal } from '../../components/ui/Modal';
 import { Badge } from '../../components/ui/Badge';
+import { SectionHeader } from '../../components/ui/SectionHeader';
 import { ExercisePickerModal } from './ExercisePickerModal';
 
 interface RoutineEditorModalProps {
@@ -44,16 +45,14 @@ const SECTION_RANK: Record<WorkoutSection, number> = {
   cooldown: 2,
 };
 
-const SECTION_DESCRIPTIONS: Record<WorkoutSection, { title: string; note?: string }> = {
+const SECTION_DESCRIPTIONS: Record<WorkoutSection, { hint?: string; note?: string }> = {
   warmup: {
-    title: 'Aquecimento · opcional',
+    hint: 'opcional',
     note: 'Não contabilizado em volume e PRs',
   },
-  main: {
-    title: 'Treino Principal',
-  },
+  main: {},
   cooldown: {
-    title: 'Volta à Calma · opcional',
+    hint: 'opcional',
     note: 'Não contabilizado em volume e PRs',
   },
 };
@@ -76,6 +75,17 @@ export function RoutineEditorModal({
   const [description, setDescription] = useState('');
   const [items, setItems] = useState<RoutineExercise[]>([]);
   const [pickerSection, setPickerSection] = useState<WorkoutSection | null>(null);
+  const [collapsedSections, setCollapsedSections] = useState<Set<WorkoutSection>>(
+    () => new Set()
+  );
+  function toggleSection(section: WorkoutSection) {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(section)) next.delete(section);
+      else next.add(section);
+      return next;
+    });
+  }
 
   useEffect(() => {
     if (!open) return;
@@ -341,31 +351,35 @@ export function RoutineEditorModal({
                 .map((item, idx) => ({ item, idx }))
                 .filter(({ item }) => getExerciseSection(item) === section);
               const meta = SECTION_DESCRIPTIONS[section];
+              const collapsed = collapsedSections.has(section);
 
               return (
                 <div
                   key={section}
                   className="rounded-2xl bg-[#141418] border border-[#25252C] p-3 space-y-2.5"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <span className="text-xs font-semibold uppercase tracking-wider text-[#F4F4F6]">
-                        {meta.title} ({sectionEntries.length})
-                      </span>
-                      {meta.note && (
-                        <p className="text-[0.75rem] text-[#9CA3AF] mt-0.5">{meta.note}</p>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setPickerSection(section)}
-                      className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#84CC16]/15 text-[#84CC16] border border-[#84CC16]/30 text-xs font-semibold hover:bg-[#84CC16]/25"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                      Adicionar
-                    </button>
-                  </div>
+                  <SectionHeader
+                    title={WORKOUT_SECTION_LABELS[section]}
+                    count={sectionEntries.length}
+                    hint={meta.hint}
+                    collapsed={collapsed}
+                    onToggle={() => toggleSection(section)}
+                    actions={
+                      <button
+                        type="button"
+                        onClick={() => setPickerSection(section)}
+                        className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#84CC16]/15 text-[#84CC16] border border-[#84CC16]/30 text-xs font-semibold hover:bg-[#84CC16]/25"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Adicionar
+                      </button>
+                    }
+                  />
+                  {!collapsed && meta.note && (
+                    <p className="text-[0.75rem] text-[#6B7280] -mt-1">{meta.note}</p>
+                  )}
 
+                  {!collapsed && (<>
                   {(section === 'warmup' || section === 'cooldown') && (
                     <div className="flex flex-wrap gap-1.5">
                       <button
@@ -766,6 +780,7 @@ export function RoutineEditorModal({
                       })}
                     </div>
                   )}
+                  </>)}
                 </div>
               );
             })}

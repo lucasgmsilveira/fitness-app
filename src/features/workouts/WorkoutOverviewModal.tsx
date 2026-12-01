@@ -258,11 +258,7 @@ export function WorkoutOverviewModal({
             const section = getExerciseSection(ex);
             const mode = getTrackingMode(ex);
             const borderAccent =
-              section === 'warmup'
-                ? 'border-l-[#38BDF8]'
-                : section === 'cooldown'
-                  ? 'border-l-[#84CC16]/70'
-                  : 'border-l-[#84CC16]';
+              section === 'main' ? 'border-l-[#84CC16]' : 'border-l-[#3F3F46]';
 
             return (
               <div
@@ -275,7 +271,7 @@ export function WorkoutOverviewModal({
                       <p className="text-sm font-semibold text-[#F4F4F6]">{ex.exerciseName}</p>
                       {section !== 'main' && (
                         <Badge
-                          tone={section === 'warmup' ? 'blue' : 'lime'}
+                          tone="neutral"
                           className="text-[0.6875rem] px-1.5 py-0"
                         >
                           {WORKOUT_SECTION_LABELS[section]}

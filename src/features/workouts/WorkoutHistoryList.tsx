@@ -164,7 +164,7 @@ export function WorkoutHistoryList({ sessions, programs }: WorkoutHistoryListPro
                           </p>
                           {section !== 'main' && (
                             <Badge
-                              tone={section === 'warmup' ? 'blue' : 'lime'}
+                              tone="neutral"
                               className="text-[0.6875rem] px-1.5 py-0"
                             >
                               {WORKOUT_SECTION_LABELS[section]}
