@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { db } from '../../db/database';
 import type { NutritionGoal } from '../../db/types';
 import { Modal } from '../../components/ui/Modal';
+import { NumberInput } from '../../components/ui/NumberInput';
 
 interface NutritionGoalsModalProps {
   open: boolean;
@@ -78,11 +79,10 @@ export function NutritionGoalsModal({ open, onClose, goal }: NutritionGoalsModal
               Usar soma dos macros ({estimatedFromMacros} kcal)
             </button>
           </div>
-          <input
-            type="number"
+          <NumberInput
             min={0}
             value={calories}
-            onChange={(e) => setCalories(Number(e.target.value))}
+            onValueChange={setCalories}
             className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm font-semibold text-[#F4F4F6]"
           />
         </div>
@@ -90,31 +90,28 @@ export function NutritionGoalsModal({ open, onClose, goal }: NutritionGoalsModal
         <div className="grid grid-cols-3 gap-2.5">
           <div>
             <label className="block text-xs text-red-400 mb-1">Proteína (g)</label>
-            <input
-              type="number"
+            <NumberInput
               min={0}
               value={protein}
-              onChange={(e) => setProtein(Number(e.target.value))}
+              onValueChange={setProtein}
               className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
             />
           </div>
           <div>
             <label className="block text-xs text-yellow-400 mb-1">Gordura (g)</label>
-            <input
-              type="number"
+            <NumberInput
               min={0}
               value={fat}
-              onChange={(e) => setFat(Number(e.target.value))}
+              onValueChange={setFat}
               className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
             />
           </div>
           <div>
             <label className="block text-xs text-sky-400 mb-1">Carbo (g)</label>
-            <input
-              type="number"
+            <NumberInput
               min={0}
               value={carbs}
-              onChange={(e) => setCarbs(Number(e.target.value))}
+              onValueChange={setCarbs}
               className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
             />
           </div>
@@ -122,13 +119,12 @@ export function NutritionGoalsModal({ open, onClose, goal }: NutritionGoalsModal
 
         <div>
           <label className="block text-xs text-[#9CA3AF] mb-1">Meta de água (ml)</label>
-          <input
-            type="number"
+          <NumberInput
             inputMode="numeric"
             min={0}
             step={1}
             value={waterMl}
-            onChange={(e) => setWaterMl(Number(e.target.value))}
+            onValueChange={setWaterMl}
             className="w-full px-3 py-2.5 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
           />
         </div>

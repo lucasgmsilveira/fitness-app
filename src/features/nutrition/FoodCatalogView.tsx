@@ -22,6 +22,7 @@ import { fetchOpenFoodFactsByBarcode } from '../../utils/openFoodFacts';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { NumberInput } from '../../components/ui/NumberInput';
 
 interface FoodCatalogViewProps {
   foods: FoodItem[];
@@ -592,14 +593,13 @@ export function FoodCatalogView({ foods }: FoodCatalogViewProps) {
                   Peso da porção ({unit})
                 </label>
                 <div className="flex gap-1.5">
-                  <input
-                    type="number"
+                  <NumberInput
                     inputMode="decimal"
                     step="any"
                     min={1}
                     required
                     value={servingGrams}
-                    onChange={(e) => setServingGrams(Number(e.target.value))}
+                    onValueChange={setServingGrams}
                     className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                   />
                   <select
@@ -618,50 +618,46 @@ export function FoodCatalogView({ foods }: FoodCatalogViewProps) {
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs text-[#F97316] mb-1">Calorias (kcal)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   required
                   value={calories}
-                  onChange={(e) => setCalories(Number(e.target.value))}
+                  onValueChange={setCalories}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-red-400 mb-1">Proteína (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={protein}
-                  onChange={(e) => setProtein(Number(e.target.value))}
+                  onValueChange={setProtein}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-sky-400 mb-1">Carboidrato (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={carbs}
-                  onChange={(e) => setCarbs(Number(e.target.value))}
+                  onValueChange={setCarbs}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-yellow-400 mb-1">Gordura (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={fat}
-                  onChange={(e) => setFat(Number(e.target.value))}
+                  onValueChange={setFat}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
@@ -912,14 +908,13 @@ export function FoodCatalogView({ foods }: FoodCatalogViewProps) {
               </div>
               <div>
                 <label className="block text-xs text-[#9CA3AF] mb-1">Peso da porção (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={1}
                   required
                   value={recipeServingGrams}
-                  onChange={(e) => setRecipeServingGrams(Number(e.target.value))}
+                  onValueChange={setRecipeServingGrams}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-xs text-[#F4F4F6]"
                 />
               </div>

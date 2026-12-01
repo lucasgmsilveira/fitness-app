@@ -17,6 +17,7 @@ import {
 } from '../../utils/nutritionMath';
 import { filterAndRankFoods, type FoodFilterCategory } from '../../utils/foodSearch';
 import { Modal } from '../../components/ui/Modal';
+import { NumberInput } from '../../components/ui/NumberInput';
 
 interface AddMealEntryModalProps {
   open: boolean;
@@ -509,50 +510,46 @@ export function AddMealEntryModal({
             <div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="block text-xs text-[#F97316] mb-1">Calorias (kcal)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   required
                   value={quickCal}
-                  onChange={(e) => setQuickCal(Number(e.target.value))}
+                  onValueChange={setQuickCal}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-red-400 mb-1">Proteína (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={quickProt}
-                  onChange={(e) => setQuickProt(Number(e.target.value))}
+                  onValueChange={setQuickProt}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-sky-400 mb-1">Carboidrato (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={quickCarbs}
-                  onChange={(e) => setQuickCarbs(Number(e.target.value))}
+                  onValueChange={setQuickCarbs}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
               <div>
                 <label className="block text-xs text-yellow-400 mb-1">Gordura (g)</label>
-                <input
-                  type="number"
+                <NumberInput
                   inputMode="decimal"
                   step="any"
                   min={0}
                   value={quickFat}
-                  onChange={(e) => setQuickFat(Number(e.target.value))}
+                  onValueChange={setQuickFat}
                   className="w-full px-3 py-2 rounded-xl bg-[#1E1E24] border border-[#2C2C35] text-sm text-[#F4F4F6]"
                 />
               </div>
