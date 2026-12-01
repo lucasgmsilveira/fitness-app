@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Activity, AlertCircle, CheckCircle2, Info, Wind } from 'lucide-react';
 import { TENDON_PROTOCOL_LABELS, type Exercise } from '../../db/types';
-import { TENDON_PROTOCOL_BADGE_TONES } from '../../utils/workoutStats';
+import { formatTempoBreakdown, TENDON_PROTOCOL_BADGE_TONES } from '../../utils/workoutStats';
 import { EXERCISE_ANIMATIONS } from '../../data/exerciseAnimations';
 import { getExerciseGuide } from '../../data/exerciseGuides';
 import { MUSCLE_DEFINITIONS, type MuscleId } from '../../data/muscleAnatomy';
@@ -38,6 +38,7 @@ export function ExerciseVisualGuideModal({
 
   const { guide } = getExerciseGuide(exercise);
   const animationSpec = EXERCISE_ANIMATIONS[exercise.id];
+  const tempoBreakdown = formatTempoBreakdown(exercise.defaultTempo);
 
   function handleInspectMuscle(id: MuscleId) {
     setFocusedMuscle(id);
@@ -60,7 +61,10 @@ export function ExerciseVisualGuideModal({
             </Badge>
           )}
           {exercise.defaultTempo && (
-            <Badge tone="neutral">Cadência padrão: {exercise.defaultTempo}</Badge>
+            <Badge tone="neutral">
+              Cadência padrão: {exercise.defaultTempo}
+              {tempoBreakdown ? ` (${tempoBreakdown})` : ''}
+            </Badge>
           )}
           {exercise.defaultDurationSec && (
             <Badge tone="blue">Sustentação padrão: {exercise.defaultDurationSec}s</Badge>

@@ -419,4 +419,43 @@ describe('Guias visuais de músculos e execução de exercícios (100% offline)'
       expect(content, `URL externa encontrada em ${rel}`).not.toMatch(/https?:\/\//i);
     }
   });
+
+  it('mantém coerência entre defaultTempo e textos de execução/animação', () => {
+    const tempoExercises = INITIAL_EXERCISES.filter((ex) => Boolean(ex.defaultTempo));
+    expect(tempoExercises.length).toBeGreaterThan(0);
+
+    for (const ex of tempoExercises) {
+      const match = /^(\d+)-(\d+)-(\d+)$/.exec(ex.defaultTempo!.trim());
+      expect(match, `${ex.id} deve ter defaultTempo no formato C-P-E`).not.toBeNull();
+      const [, , pause] = match!;
+
+      const guide = EXERCISE_GUIDES[ex.id];
+      const anim = EXERCISE_ANIMATIONS[ex.id];
+      const texts = [
+        ...guide.executionSteps,
+        ...guide.postureCues,
+        guide.breathing,
+        anim.side.gripNote,
+        anim.front.gripNote,
+      ].join(' | ');
+
+      if (pause === '0') {
+        expect(texts, `${ex.id} tem pausa 0 mas menciona segurar/pausar`).not.toMatch(
+          /\b(segure|pause|mantenha)\s+(por\s+)?\d+\s*segundo/i
+        );
+        expect(texts, `${ex.id} tem pausa 0 mas menciona pausa de N segundos`).not.toMatch(
+          /\bpausa\s+de\s+\d+/i
+        );
+        expect(texts, `${ex.id} tem pausa 0 mas menciona "com pausa"`).not.toMatch(/\bcom\s+pausa\b/i);
+      }
+
+      if (ex.defaultTempo === '3-0-3') {
+        expect(texts, `${ex.id} (3-0-3) diverge com ~2 segundos`).not.toMatch(/~2\s*segundos?/i);
+      }
+
+      if (ex.defaultTempo === '1-0-4') {
+        expect(texts, `${ex.id} (1-0-4) diverge com faixa 3 a 4s`).not.toMatch(/3\s*(a|–|-)\s*4\s*s/i);
+      }
+    }
+  });
 });

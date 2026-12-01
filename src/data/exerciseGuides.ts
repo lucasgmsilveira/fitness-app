@@ -1561,12 +1561,12 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     primaryMuscles: ['calves-gastroc', 'calves-soleus'],
     secondaryMuscles: ['tibialis-anterior'],
     executionSteps: [
-      'Apoie o antepé da perna de trabalho na borda de um degrau, segure o corrimão lateral e utilize os dois pés para subir até o topo.',
-      'No ponto mais alto, transfira todo o peso para o pé ativo e retire o outro pé do degrau mantendo-o elevado atrás.',
-      'Desça o calcanhar ativo de forma lenta e controlada por 3 a 4 segundos até o alongamento completo abaixo da linha do degrau.',
+      'Apoie o antepé da perna de trabalho na borda de um degrau, segure o corrimão lateral e utilize os dois pés para subir até o topo em cerca de 1 segundo.',
+      'No ponto mais alto, transfira imediatamente o peso para o pé ativo sem pausa prolongada, retirando o outro pé do degrau atrás.',
+      'Desça o calcanhar ativo de forma lenta e controlada em 4 segundos (cadência 1-0-4) até amplitude confortável (pare no plano horizontal se houver desconforto insercional).',
       'Use novamente a perna livre para ajudar na subida ao topo, preservando o foco na fase excêntrica unilateral.',
     ],
-    breathing: 'Expire ao subir com apoio bilateral; inspire lentamente durante a descida excêntrica de 3 a 4 segundos.',
+    breathing: 'Expire ao subir com apoio bilateral; inspire lentamente durante a descida excêntrica de 4 segundos.',
     postureCues: [
       'Mantenha a coluna neutra, tronco vertical e abdômen firme sem inclinar sobre o corrimão.',
       'Conserve o tornozelo alinhado evitando que o pé rode para dentro ou para fora na descida.',
@@ -1581,14 +1581,14 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     secondaryMuscles: ['calves-gastroc'],
     executionSteps: [
       'Sente-se no aparelho apoiando o antepé no bloco com joelhos a ~90° e ajuste as almofadas firmes sobre a parte distal das coxas.',
-      'Desça os calcanhares devagar contando 3 segundos até o alongamento máximo e faça uma pausa de 1 segundo embaixo sem quicar.',
+      'Desça os calcanhares devagar contando 3 segundos até o alongamento confortável e inverta suavemente o movimento na base, sem pausa e sem quicar.',
       'Empurre com a ponta dos pés subindo em 3 segundos contínuos até a flexão plantar máxima no topo (cadência HSR).',
-      'Mantenha 1 segundo de contração no alto e inicie a próxima descida com controle absoluto.',
+      'Ao atingir o topo, inicie imediatamente a próxima descida de 3 segundos de forma contínua e controlada, sem pausa isométrica (cadência 3-0-3).',
     ],
     breathing: 'Inspire na descida lenta de 3 segundos; expire durante a subida controlada de 3 segundos.',
     postureCues: [
       'Mantenha o tronco ereto com coluna neutra e sem balanço para ajudar a carga.',
-      'Respeite a pausa na base sem rebote elástico para maximizar o estímulo controlado no sóleo.',
+      'Evite quicar ou usar rebote elástico na base; faça uma transição suave e contínua para maximizar o estímulo no sóleo.',
     ],
     movementType: 'dynamic',
     phaseLabels: { start: 'Alongamento na Base', end: 'Subida Lenta HSR' },
@@ -1620,7 +1620,7 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     executionSteps: [
       'Ajuste o encosto, a trava sobre as coxas e o rolo atrás dos tornozelos com o eixo da máquina alinhado ao joelho.',
       'Flexione os joelhos de forma lenta e contínua em 3 segundos puxando o rolo para trás até a amplitude completa.',
-      'Segure 1 segundo na contração final mantendo lombar e quadris imóveis contra o banco.',
+      'Na contração final, faça uma transição suave sem pausa isométrica (0s), mantendo lombar e quadris imóveis contra o banco.',
       'Retorne estendendo as pernas em 3 segundos lentos (cadência HSR) sem deixar as placas baterem.',
     ],
     breathing: 'Expire durante a flexão lenta (3s); inspire controlando o retorno (3s).',
@@ -1676,11 +1676,11 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     secondaryMuscles: [],
     executionSteps: [
       'Sente-se no banco com os antebraços totalmente apoiados sobre as coxas e pegada pronada (palmas para baixo), deixando os punhos livres além dos joelhos.',
-      'Com auxílio da mão livre, leve o halter até a extensão superior do punho sem sobrecarregar a subida.',
-      'Retire o auxílio da outra mão e controle a descida excêntrica lenta do halter em 3 a 4 segundos até a flexão confortável do punho.',
+      'Com auxílio da mão livre, leve o halter até a extensão superior do punho em cerca de 1 segundo, sem pausa no topo.',
+      'Retire o auxílio da outra mão e controle a descida excêntrica lenta do halter em 4 segundos (cadência 1-0-4) até a flexão confortável do punho.',
       'Use novamente o apoio da mão livre para retornar ao topo e repita com ritmo estrito.',
     ],
-    breathing: 'Inspire lentamente durante a descida excêntrica de 3 a 4 segundos; expire ao reposicionar no topo.',
+    breathing: 'Inspire lentamente durante a descida excêntrica de 4 segundos; expire ao reposicionar no topo.',
     postureCues: [
       'Mantenha coluna neutra, tronco estável e antebraços imóveis sobre as coxas durante todo o movimento.',
       'Utilize carga leve e evite trancos no limite inferior para proteger os tendões extensores.',
@@ -1695,11 +1695,11 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     secondaryMuscles: [],
     executionSteps: [
       'Sente-se no banco com antebraços apoiados nas coxas e pegada supinada (palmas para cima), mantendo os punhos livres após os joelhos.',
-      'Eleve o halter até a flexão máxima do punho (com auxílio da mão livre se necessário para poupar a concêntrica).',
-      'Retire o auxílio e abaixe o halter em descida excêntrica lenta de 3 a 4 segundos até abrir o punho com controle.',
+      'Eleve o halter até a flexão máxima do punho em cerca de 1 segundo (com auxílio da mão livre se necessário), sem pausa no topo.',
+      'Retire o auxílio e abaixe o halter em descida excêntrica lenta de 4 segundos (cadência 1-0-4) até abrir o punho com controle.',
       'Mantenha os dedos firmes ao redor da barra sem soltar o peso bruscamente na base.',
     ],
-    breathing: 'Inspire controladamente durante a descida excêntrica de 3 a 4 segundos; expire ao retornar ao topo.',
+    breathing: 'Inspire controladamente durante a descida excêntrica de 4 segundos; expire ao retornar ao topo.',
     postureCues: [
       'Conserve coluna neutra, ombros relaxados e antebraços apoiados sem deslizar das coxas.',
       'Ajuste a carga para permitir controle suave na fase excêntrica sem desconforto no punho ou cotovelo.',
@@ -1714,11 +1714,11 @@ export const EXERCISE_GUIDES: Record<string, ExerciseGuide> = {
     secondaryMuscles: ['quads'],
     executionSteps: [
       'Apoie glúteos, lombar neutra e parte superior das costas em uma parede e posicione os pés cerca de um passo à frente com os joelhos estendidos.',
-      'Mantendo apenas os calcanhares no solo, eleve o antepé e os dedos ao máximo em direção às canelas (dorsiflexão controlada em ~2 segundos).',
-      'Segure 1 segundo no ponto mais alto sentindo a contração na parte frontal da canela.',
+      'Mantendo apenas os calcanhares no solo, eleve o antepé e os dedos ao máximo em direção às canelas em 3 segundos contínuos (cadência HSR).',
+      'Ao alcançar a dorsiflexão máxima, inverta suavemente o movimento sem pausa isométrica (0s), mantendo o controle na parte frontal da canela.',
       'Desça os antepés devagar em 3 segundos até próximo ao chão sem bater as pontas dos pés.',
     ],
-    breathing: 'Expire ao elevar as pontas dos pés em dorsiflexão; inspire durante a descida lenta ao solo.',
+    breathing: 'Expire durante a elevação lenta (3 segundos); inspire durante a descida controlada (3 segundos) até o solo.',
     postureCues: [
       'Mantenha o tronco apoiado na parede em coluna neutra sem dobrar os joelhos durante a série.',
       'Regule a intensidade ajustando a distância dos pés em relação à parede (mais à frente aumenta a carga).',
