@@ -20,6 +20,7 @@ import {
   type NutritionGoal,
 } from '../../db/types';
 import { formatDateBr, getLocalDateString, shiftDateString } from '../../utils/date';
+import { getRecentFoodIds } from '../../utils/foodSearch';
 import { sumNutritionEntries } from '../../utils/nutritionMath';
 import { AppShell } from '../../components/layout/AppShell';
 import { Card } from '../../components/ui/Card';
@@ -66,21 +67,17 @@ export function NutritionPage({
     return mealEntries.filter((e) => e.date === prevDate);
   }, [mealEntries, selectedDate]);
 
-  const recentFoodIds = useMemo(() => {
-    const sorted = [...mealEntries]
-      .filter((e) => Boolean(e.foodId))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const seen = new Set<string>();
-    const ids: string[] = [];
-    for (const entry of sorted) {
-      if (entry.foodId && !seen.has(entry.foodId)) {
-        seen.add(entry.foodId);
-        ids.push(entry.foodId);
-        if (ids.length >= 6) break;
-      }
-    }
-    return ids;
-  }, [mealEntries]);
+  const recentFoodIds = useMemo(() => getRecentFoodIds(mealEntries), [mealEntries]);
+
+  function cloneMealEntriesForDate(entries: MealEntry[], targetDate: string): MealEntry[] {
+    const now = new Date().toISOString();
+    return entries.map((item) => ({
+      ...item,
+      id: `me-${crypto.randomUUID()}`,
+      date: targetDate,
+      createdAt: now,
+    }));
+  }
 
   async function addWater(deltaMl: number) {
     const nextWater = Math.max(0, waterMl + deltaMl);
@@ -94,13 +91,15 @@ export function NutritionPage({
 
   async function copyPreviousDay() {
     if (previousDayEntries.length === 0) return;
-    const now = new Date().toISOString();
-    const clones: MealEntry[] = previousDayEntries.map((item) => ({
-      ...item,
-      id: `me-${crypto.randomUUID()}`,
-      date: selectedDate,
-      createdAt: now,
-    }));
+    const clones = cloneMealEntriesForDate(previousDayEntries, selectedDate);
+    await db.mealEntries.bulkPut(clones);
+  }
+
+  async function copyPreviousDayMeal(mealType: MealType) {
+    if (dayEntries.some((e) => e.mealType === mealType)) return;
+    const prevMealItems = previousDayEntries.filter((e) => e.mealType === mealType);
+    if (prevMealItems.length === 0) return;
+    const clones = cloneMealEntriesForDate(prevMealItems, selectedDate);
     await db.mealEntries.bulkPut(clones);
   }
 
@@ -263,13 +262,15 @@ export function NutritionPage({
               className="w-full py-2.5 px-4 rounded-2xl bg-[#16161A] border border-dashed border-[#3B3B46] text-xs font-medium text-[#D1D5DB] hover:border-[#F97316] flex items-center justify-center gap-2"
             >
               <Copy className="w-4 h-4 text-[#F97316]" />
-              Copiar refeições do dia anterior ({previousDayEntries.length} itens)
+              Copiar refeições do dia anterior ({previousDayEntries.length}{' '}
+              {previousDayEntries.length === 1 ? 'item' : 'itens'})
             </button>
           )}
 
           {/* Lista por refeição */}
           {MEAL_ORDER.map((mealType) => {
             const items = dayEntries.filter((e) => e.mealType === mealType);
+            const prevMealItems = previousDayEntries.filter((e) => e.mealType === mealType);
             const mealTotals = sumNutritionEntries(items);
 
             return (
@@ -296,6 +297,18 @@ export function NutritionPage({
                     Adicionar
                   </button>
                 </div>
+
+                {items.length === 0 && prevMealItems.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void copyPreviousDayMeal(mealType)}
+                    className="w-full py-2 px-3 rounded-xl bg-[#1E1E24]/70 border border-dashed border-[#3B3B46] text-xs font-medium text-[#D1D5DB] hover:border-[#F97316] hover:text-white flex items-center justify-center gap-1.5 transition-colors"
+                  >
+                    <Copy className="w-3.5 h-3.5 text-[#F97316] shrink-0" />
+                    Copiar {MEAL_LABELS[mealType].toLowerCase()} do dia anterior ({prevMealItems.length}{' '}
+                    {prevMealItems.length === 1 ? 'item' : 'itens'})
+                  </button>
+                )}
 
                 {items.length > 0 && (
                   <div className="space-y-1.5 pt-1 border-t border-[#22222A]">

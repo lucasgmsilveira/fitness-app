@@ -1,11 +1,28 @@
-import { FOOD_PREPARATION_LABELS, type FoodCategory, type FoodItem } from '../db/types';
+import { FOOD_PREPARATION_LABELS, type FoodCategory, type FoodItem, type MealEntry } from '../db/types';
 
-export type FoodFilterCategory = FoodCategory | 'all' | 'rs' | 'recipes';
+export type FoodFilterCategory = FoodCategory | 'all' | 'recent' | 'rs' | 'recipes';
 
 export interface FoodSearchOptions {
   query?: string;
   category?: FoodFilterCategory;
   recentIds?: string[];
+}
+
+export function getRecentFoodIds(
+  mealEntries: Pick<MealEntry, 'foodId' | 'createdAt' | 'date'>[]
+): string[] {
+  const sorted = [...mealEntries]
+    .filter((e) => Boolean(e.foodId))
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.date.localeCompare(a.date));
+  const seen = new Set<string>();
+  const ids: string[] = [];
+  for (const entry of sorted) {
+    if (entry.foodId && !seen.has(entry.foodId)) {
+      seen.add(entry.foodId);
+      ids.push(entry.foodId);
+    }
+  }
+  return ids;
 }
 
 export function normalizeSearchText(text: string): string {
@@ -16,8 +33,13 @@ export function normalizeSearchText(text: string): string {
     .trim();
 }
 
-function matchesCategory(food: FoodItem, category: FoodFilterCategory): boolean {
+function matchesCategory(
+  food: FoodItem,
+  category: FoodFilterCategory,
+  recentRank: Map<string, number>
+): boolean {
   if (category === 'all') return true;
+  if (category === 'recent') return recentRank.has(food.id);
   if (category === 'rs') return Boolean(food.isRegionalRS);
   if (category === 'recipes') return Boolean(food.isRecipe);
   return food.category === category;
@@ -35,7 +57,7 @@ export function filterAndRankFoods(
   const matched: Array<{ food: FoodItem; matchScore: number; recentScore: number }> = [];
 
   for (const food of foods) {
-    if (!matchesCategory(food, category)) continue;
+    if (!matchesCategory(food, category, recentRank)) continue;
 
     const normName = normalizeSearchText(food.name);
     const normAliases = (food.aliases ?? []).map(normalizeSearchText);

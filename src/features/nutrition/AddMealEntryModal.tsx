@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Clock, Search } from 'lucide-react';
+import { Search } from 'lucide-react';
 import { db } from '../../db/database';
 import {
   FOOD_CATEGORIES,
@@ -48,7 +48,7 @@ export function AddMealEntryModal({
   const [mode, setMode] = useState<'catalog' | 'quick'>('catalog');
   const [mealType, setMealType] = useState<MealType>(initialMealType);
   const [query, setQuery] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState<FoodFilterCategory>('all');
+  const [categoryFilter, setCategoryFilter] = useState<FoodFilterCategory>('recent');
   const [selectedFood, setSelectedFood] = useState<FoodItem | null>(null);
   const [unitMode, setUnitMode] = useState<'grams' | 'servings'>('grams');
   const [quantityInput, setQuantityInput] = useState<string>('100');
@@ -65,7 +65,7 @@ export function AddMealEntryModal({
     if (!open) return;
     setMealType(editingEntry?.mealType ?? initialMealType);
     setQuery('');
-    setCategoryFilter('all');
+    setCategoryFilter('recent');
     setQuantityError(null);
 
     if (editingEntry) {
@@ -110,20 +110,6 @@ export function AddMealEntryModal({
       }),
     [foods, query, categoryFilter, recentFoodIds]
   );
-
-  const recentFoods = useMemo(() => {
-    if (query.trim() !== '' || categoryFilter !== 'all' || recentFoodIds.length === 0) {
-      return [];
-    }
-    const foodMap = new Map(foods.map((f) => [f.id, f]));
-    const list: FoodItem[] = [];
-    for (const id of recentFoodIds) {
-      const found = foodMap.get(id);
-      if (found) list.push(found);
-      if (list.length >= 4) break;
-    }
-    return list;
-  }, [foods, query, categoryFilter, recentFoodIds]);
 
   const previewMacros = useMemo(() => {
     if (!selectedFood) return null;
@@ -267,6 +253,7 @@ export function AddMealEntryModal({
                 {(
                   [
                     { key: 'all', label: 'Todos' },
+                    { key: 'recent', label: 'Recentes' },
                     { key: 'rs', label: 'RS' },
                     { key: 'recipes', label: 'Receitas' },
                     ...FOOD_CATEGORIES.map((c) => ({ key: c, label: c })),
@@ -275,6 +262,7 @@ export function AddMealEntryModal({
                   <button
                     key={chip.key}
                     type="button"
+                    aria-pressed={categoryFilter === chip.key}
                     onClick={() => setCategoryFilter(chip.key)}
                     className={`px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap border transition-colors ${
                       categoryFilter === chip.key
@@ -287,31 +275,7 @@ export function AddMealEntryModal({
                 ))}
               </div>
 
-              {recentFoods.length > 0 && (
-                <div className="space-y-1.5">
-                  <p className="text-[0.75rem] font-medium text-[#9CA3AF] flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-[#F97316]" />
-                    Recentes
-                  </p>
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {recentFoods.map((rf) => (
-                      <button
-                        key={`recent-${rf.id}`}
-                        type="button"
-                        onClick={() => handleSelectFood(rf)}
-                        className="text-left px-2.5 py-2 rounded-xl bg-[#1E1E24] hover:bg-[#272730] border border-[#2C2C35]"
-                      >
-                        <p className="text-xs font-medium text-[#F4F4F6] truncate">{rf.name}</p>
-                        <p className="text-[0.75rem] text-[#9CA3AF] tabular-nums">
-                          {rf.servingLabel} · {rf.calories} kcal
-                        </p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
                 {filteredFoods.map((f) => (
                   <button
                     key={f.id}
@@ -345,9 +309,24 @@ export function AddMealEntryModal({
                   </button>
                 ))}
                 {filteredFoods.length === 0 && (
-                  <p className="text-xs text-[#9CA3AF] text-center py-6">
-                    Nenhum alimento encontrado. Use "Entrada Rápida" ou cadastre na aba Alimentos.
-                  </p>
+                  <div className="text-center py-6 space-y-2">
+                    <p className="text-xs text-[#9CA3AF]">
+                      {categoryFilter === 'recent'
+                        ? query.trim()
+                          ? 'Nenhum alimento recente encontrado para essa busca.'
+                          : 'Nenhum alimento recente ainda.'
+                        : 'Nenhum alimento encontrado. Use "Entrada Rápida" ou cadastre na aba Alimentos.'}
+                    </p>
+                    {categoryFilter === 'recent' && (
+                      <button
+                        type="button"
+                        onClick={() => setCategoryFilter('all')}
+                        className="px-3 py-1.5 rounded-lg bg-[#1E1E24] border border-[#2C2C35] text-xs font-semibold text-[#F97316] hover:border-[#F97316]/50"
+                      >
+                        {query.trim() ? 'Buscar em Todos' : 'Ver todos os alimentos'}
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             </div>

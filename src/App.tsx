@@ -15,6 +15,7 @@ import { Modal } from './components/ui/Modal';
 import { BodyMetricsPanel } from './features/settings/BodyMetricsPanel';
 import { LumbarCheckinPanel } from './features/settings/LumbarCheckinPanel';
 import { getLocalDateString } from './utils/date';
+import { getRecentFoodIds } from './utils/foodSearch';
 
 export function App() {
   const [ready, setReady] = useState(false);
@@ -42,21 +43,7 @@ export function App() {
   const activeSession = sessions.find((s) => s.status === 'active');
   const completedSessions = sessions.filter((s) => s.status === 'completed');
 
-  const recentFoodIds = useMemo(() => {
-    const sorted = [...mealEntries]
-      .filter((e) => Boolean(e.foodId))
-      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    const seen = new Set<string>();
-    const ids: string[] = [];
-    for (const entry of sorted) {
-      if (entry.foodId && !seen.has(entry.foodId)) {
-        seen.add(entry.foodId);
-        ids.push(entry.foodId);
-        if (ids.length >= 6) break;
-      }
-    }
-    return ids;
-  }, [mealEntries]);
+  const recentFoodIds = useMemo(() => getRecentFoodIds(mealEntries), [mealEntries]);
 
   function handleQuickAction(action: QuickActionType) {
     if (action === 'workout') {

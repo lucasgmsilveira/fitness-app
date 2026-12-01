@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { INITIAL_FOODS } from '../src/data/foodCatalog';
-import { FOOD_CATEGORIES, FOOD_SOURCES, type FoodItem } from '../src/db/types';
-import { filterAndRankFoods, normalizeSearchText } from '../src/utils/foodSearch';
+import { FOOD_CATEGORIES, FOOD_SOURCES, type FoodItem, type MealEntry } from '../src/db/types';
+import { filterAndRankFoods, getRecentFoodIds, normalizeSearchText } from '../src/utils/foodSearch';
 import {
   calculatePer100,
   calculateScaledFiber,
@@ -141,6 +141,46 @@ describe('Catálogo nutricional BR & Rio Grande do Sul', () => {
       category: 'recipes',
     });
     expect(recipesOnly.map((f) => f.id)).toEqual(['fd-rec-teste']);
+  });
+
+  it('extrai e filtra todos os alimentos recentes sem limite de 4 ou 6 itens', () => {
+    const entries: Pick<MealEntry, 'foodId' | 'createdAt' | 'date'>[] = [
+      { foodId: 'fd-frango', createdAt: '2026-11-20T12:00:00.000Z', date: '2026-11-20' },
+      { foodId: 'fd-arroz', createdAt: '2026-11-21T12:00:00.000Z', date: '2026-11-21' },
+      { foodId: 'fd-feijao', createdAt: '2026-11-22T12:00:00.000Z', date: '2026-11-22' },
+      { foodId: 'fd-ovo', createdAt: '2026-11-23T08:00:00.000Z', date: '2026-11-23' },
+      { foodId: 'fd-aveia', createdAt: '2026-11-24T08:00:00.000Z', date: '2026-11-24' },
+      { foodId: 'fd-banana', createdAt: '2026-11-25T08:00:00.000Z', date: '2026-11-25' },
+      { foodId: 'fd-tilapia', createdAt: '2026-11-26T19:00:00.000Z', date: '2026-11-26' },
+      { foodId: 'fd-patinho', createdAt: '2026-11-27T19:00:00.000Z', date: '2026-11-27' },
+      { foodId: 'fd-frango', createdAt: '2026-11-28T12:00:00.000Z', date: '2026-11-28' },
+      { foodId: undefined, createdAt: '2026-11-29T12:00:00.000Z', date: '2026-11-29' },
+    ];
+
+    const recentIds = getRecentFoodIds(entries);
+    expect(recentIds).toEqual([
+      'fd-frango',
+      'fd-patinho',
+      'fd-tilapia',
+      'fd-banana',
+      'fd-aveia',
+      'fd-ovo',
+      'fd-feijao',
+      'fd-arroz',
+    ]);
+
+    const recentOnly = filterAndRankFoods(INITIAL_FOODS, {
+      category: 'recent',
+      recentIds: [...recentIds, 'id-inexistente'],
+    });
+    expect(recentOnly.map((f) => f.id)).toEqual(recentIds);
+
+    const recentSearch = filterAndRankFoods(INITIAL_FOODS, {
+      category: 'recent',
+      recentIds,
+      query: 'patinho',
+    });
+    expect(recentSearch.map((f) => f.id)).toEqual(['fd-patinho']);
   });
 });
 
