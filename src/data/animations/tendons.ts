@@ -112,9 +112,9 @@ const LEG_EXT_ISO_SIDE: SidePose = {
   nearElbow: { x: 123, y: 125 },
   nearHand: { x: 143, y: 143 },
   farKnee: { x: 164, y: 141 },
-  farFoot: { x: 196, y: 169 },
+  farFoot: { x: 185, y: 178 },
   nearKnee: { x: 166, y: 143 },
-  nearFoot: { x: 198, y: 171 },
+  nearFoot: { x: 187, y: 180 },
   faceDir: 1,
 };
 
@@ -131,8 +131,8 @@ const LEG_EXT_ISO_FRONT: FrontPose = {
   rightHand: { x: 186, y: 138 },
   leftKnee: { x: 144, y: 147 },
   rightKnee: { x: 176, y: 147 },
-  leftFoot: { x: 144, y: 172 },
-  rightFoot: { x: 176, y: 172 },
+  leftFoot: { x: 144, y: 181 },
+  rightFoot: { x: 176, y: 181 },
 };
 
 const HAM_BRIDGE_SIDE: SidePose = {
@@ -194,13 +194,16 @@ const COPENHAGEN_FRONT: FrontPose = {
   leftElbow: { x: 176, y: 118 },
   rightElbow: { x: 206, y: 184 },
   leftHand: { x: 154, y: 134 },
-  rightHand: { x: 232, y: 186 },
+  rightHand: { x: 208, y: 187 },
   leftKnee: { x: 116, y: 146 },
   rightKnee: { x: 122, y: 168 },
   leftFoot: { x: 82, y: 148 },
   rightFoot: { x: 96, y: 174 },
 };
 
+// Antebraço ativo apontado para a frente (~20° de rotação externa, 26 px em 3D):
+// 24 px em profundidade (perfil) e 9 px para fora (frontal). A parede é a face
+// lateral de uma quina/batente que toca o dorso da mão, à frente do ombro.
 const EXT_ROT_ISO_SIDE: SidePose = {
   head: { x: 154, y: 32 },
   neck: { x: 154, y: 48 },
@@ -209,7 +212,7 @@ const EXT_ROT_ISO_SIDE: SidePose = {
   farElbow: { x: 151, y: 88 },
   farHand: { x: 153, y: 115 },
   nearElbow: { x: 156, y: 88 },
-  nearHand: { x: 178, y: 88 },
+  nearHand: { x: 180, y: 88 },
   farKnee: { x: 151, y: 147 },
   farFoot: { x: 151, y: 187 },
   nearKnee: { x: 156, y: 147 },
@@ -227,7 +230,7 @@ const EXT_ROT_ISO_FRONT: FrontPose = {
   leftElbow: { x: 136, y: 88 },
   rightElbow: { x: 182, y: 88 },
   leftHand: { x: 134, y: 115 },
-  rightHand: { x: 208, y: 88 },
+  rightHand: { x: 191, y: 88 },
   leftKnee: { x: 146, y: 147 },
   rightKnee: { x: 174, y: 147 },
   leftFoot: { x: 145, y: 188 },
@@ -335,7 +338,7 @@ export const TENDON_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
       gripNote: 'Pegada neutra nas alças · sustentação isométrica firme a ~50–60° de flexão do joelho',
       start: LEG_EXT_ISO_SIDE,
       end: LEG_EXT_ISO_SIDE,
-      motionArrows: ['M 204 176 Q 214 166 216 150'],
+      motionArrows: ['M 196 186 Q 208 178 211 162'],
     },
     front: {
       apparatus: 'leg-extension',
@@ -344,7 +347,7 @@ export const TENDON_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
       gripNote: 'Pegada neutra · pressão contínua contra o rolo mantendo coxas e tornozelos paralelos',
       start: LEG_EXT_ISO_FRONT,
       end: LEG_EXT_ISO_FRONT,
-      motionArrows: ['M 126 176 V 154', 'M 194 176 V 154'],
+      motionArrows: ['M 126 184 V 162', 'M 194 184 V 162'],
     },
   },
 
@@ -669,30 +672,34 @@ export const TENDON_ANIMATIONS: Record<string, ExerciseAnimationSpec> = {
 
   'ex-rotacao-externa-isometrica': {
     exerciseId: 'ex-rotacao-externa-isometrica',
-    defaultView: 'front',
+    // A pressão é lateral (para fora): o perfil não a mostra, então a câmera
+    // superior substitui o perfil, como na rotação externa na polia.
+    defaultView: 'top',
+    topReplacesSide: true,
+    overheadSymmetric: false,
     isometric: true,
     freeArms: true,
     activeSide: 'right',
     activeHighlights: ['shoulders', 'upper-back'],
     front: {
       apparatus: 'wall',
-      apparatusConfig: { benchX: 210, boxWidth: 46 },
+      apparatusConfig: { benchX: 196, boxWidth: 8 },
       load: 'none',
       grip: 'open',
-      gripNote: 'Cotovelo ativo junto às costelas a 90° · pressionar dorso da mão para fora contra a parede',
+      gripNote: 'Cotovelo junto às costelas a 90° e antebraço apontado à frente · dorso da mão pressiona a quina para fora',
       start: EXT_ROT_ISO_FRONT,
       end: EXT_ROT_ISO_FRONT,
-      motionArrows: ['M 190 78 H 208'],
+      motionArrows: ['M 180 76 H 193'],
     },
     side: {
       apparatus: 'wall',
-      apparatusConfig: { benchX: 178 },
+      apparatusConfig: { cableHand: 'right' },
       load: 'none',
       grip: 'open',
-      gripNote: 'Postura neutra e ombros nivelados · pressão isométrica constante sem rodar o tronco',
+      gripNote: 'Vista de cima · quina da parede ao lado da mão, à frente do ombro · empurrar para fora sem girar o tronco',
       start: EXT_ROT_ISO_SIDE,
       end: EXT_ROT_ISO_SIDE,
-      motionArrows: ['M 164 78 H 180'],
+      motionArrows: ['M 178 82 H 193'],
     },
   },
 

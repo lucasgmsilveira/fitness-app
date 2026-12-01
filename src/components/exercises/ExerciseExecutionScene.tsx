@@ -461,13 +461,41 @@ function SharedDumbbell({ hand, profile, view }: { hand: Point2D; profile: SideP
   return <ProjectedDumbbell hand={center} axis={axis} />;
 }
 
-function PallofOverhead({ pose, cfg }: { pose: FrontPose; cfg: ApparatusConfig }) {
+function PallofOverhead({ pose, cfg, apparatus }: { pose: FrontPose; cfg: ApparatusConfig; apparatus: ApparatusPreset }) {
   const singleRight = cfg.cableHand === 'right';
   const singleLeft = cfg.cableHand === 'left';
   const hands = singleRight ? pose.rightHand : singleLeft ? pose.leftHand : midPoint(pose.leftHand, pose.rightHand);
   const anchor = { x: cfg.anchorX ?? 52, y: cfg.anchorY ?? 111 };
   const shoulders = midPoint(pose.leftShoulder, pose.rightShoulder);
   const towerX = anchor.x < 160 ? anchor.x - 21 : anchor.x - 4;
+  if (apparatus === 'wall') {
+    // Quina de parede/batente vista de cima: a face lateral toca o dorso da mão ativa
+    // e começa à frente do ombro, para o braço colado ao tronco não encostar nela.
+    const active = cfg.cableHand === 'left' ? pose.leftHand : pose.rightHand;
+    const inward = cfg.cableHand === 'left' ? -1 : 1;
+    const faceX = cfg.benchX ?? active.x + 5 * inward;
+    const top = Math.max(28, active.y - 60);
+    const bottom = Math.min(pose.rightShoulder.y, pose.leftShoulder.y) - 12;
+    return (
+      <g>
+        <rect x={inward > 0 ? faceX : faceX - 16} y={top} width="16" height={bottom - top} rx="2" fill="#1B1F2A" stroke="#394052" strokeWidth="1.4" />
+        {[pose.leftFoot, pose.rightFoot].map((foot, i) => (
+          <ellipse key={i} cx={foot.x} cy={foot.y - 4} rx="5.2" ry="12" fill="#414B5F" stroke="#8390A6" />
+        ))}
+        <ellipse cx={shoulders.x} cy={shoulders.y + 1} rx="23" ry="12" fill="#4B566C" stroke="#8491A5" />
+        {(['left', 'right'] as const).map((side) => <g key={side}>
+          <Limb a={pose[`${side}Shoulder`]} b={pose[`${side}Elbow`]} width={9} fill="#485269" stroke="#939DB1" />
+          <Limb a={pose[`${side}Elbow`]} b={pose[`${side}Hand`]} width={7.5} fill="#485269" stroke="#939DB1" />
+        </g>)}
+        <HandGrip elbow={pose.leftElbow} hand={pose.leftHand} grip="open" role="left" />
+        <HandGrip elbow={pose.rightElbow} hand={pose.rightHand} grip="open" role="right" />
+        <path d={`M${pose.head.x - 4} ${pose.head.y - 9} l4 -7 4 7Z`} fill="#C2AEA4" stroke="#AD998D" />
+        <ellipse cx={pose.head.x} cy={pose.head.y} rx="12" ry="4.2" fill="#C2AEA4" />
+        <ellipse cx={pose.head.x} cy={pose.head.y} rx="10.4" ry="11.8" fill="#414755" stroke="#9097A5" />
+        <path d={`M${pose.head.x - 7} ${pose.head.y + 4} q-1 -9 6 -12`} fill="none" stroke="#646E80" strokeWidth="1.6" />
+      </g>
+    );
+  }
   return (
     <g>
       <rect x={towerX} y={anchor.y - 30} width="25" height="60" rx="6" fill="#262E3D" stroke="#526078" />
@@ -2648,7 +2676,7 @@ export function ExerciseExecutionScene({
           </marker>
         </defs>
 
-        {standingPlan ? <PallofOverhead pose={pose} cfg={spec.side.apparatusConfig ?? {}} /> : <>
+        {standingPlan ? <PallofOverhead pose={pose} cfg={spec.side.apparatusConfig ?? {}} apparatus={spec.side.apparatus} /> : <>
         {overhead ? (
           <rect x={viewSpec.apparatus === 'mat' ? 110 : 145} y="16"
             width={viewSpec.apparatus === 'mat' ? 100 : 30} height={viewSpec.apparatus === 'mat' ? 200 : 138}
